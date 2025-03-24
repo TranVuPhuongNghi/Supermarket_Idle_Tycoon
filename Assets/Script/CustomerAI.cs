@@ -21,8 +21,11 @@ public class CustomerAI : MonoBehaviour
     private Cashier currentCashier;
     public int currentSubscribeSlotIndex;
 
+    private int currentBuyValue = 0;
+
     public enum State
     {
+        None,
         Browsing,
         Picking,
         Paying,
@@ -35,40 +38,59 @@ public class CustomerAI : MonoBehaviour
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
-        animator = GetComponent<Animator>(); 
+        animator = GetComponent<Animator>();
         idleTimer = idleCooldown;
+        currentAnimation = "";
+        state = State.None;
+        currentBuyValue = 0;
         ChangeState(State.Browsing);
+        StartCoroutine(StateMachine());
     }
 
     private void OnEnable()
     {
         idleTimer = idleCooldown;
-        if(animator != null) 
-        ChangeState(State.Browsing);
+        state = State.None;
+        currentAnimation = "";
+        currentBuyValue = 0;
+        if (animator != null)
+            ChangeState(State.Browsing);
+        StartCoroutine(StateMachine());
+    }
+
+    private void OnDisable()
+    {
+        StopAllCoroutines();
     }
 
     // Update is called once per frame
     void Update()
     {
-        HandleState();
+
     }
 
-    void HandleState()
+    IEnumerator StateMachine()
     {
-        switch (state)
+        while (true)
         {
-            case State.Browsing:
-                Browsing();
-                break;
-            case State.Picking:
-                Picking();
-                break;
-            case State.Paying:
-                Paying();
-                break;
-            case State.Exiting:
-                Exiting();
-                break;
+            switch (state)
+            {
+                case State.Browsing:
+                    yield return StartCoroutine(Browsing());
+                    ChangeState(State.Picking);
+                    break;
+                case State.Picking:
+                    yield return StartCoroutine(Picking());
+                    ChangeState(State.Paying);
+                    break;
+                case State.Paying:
+                    yield return StartCoroutine(Paying());
+                    break;
+                case State.Exiting:
+                    yield return StartCoroutine(Exiting());
+                    break;
+            }
+            yield return null;
         }
     }
 
@@ -81,6 +103,9 @@ public class CustomerAI : MonoBehaviour
 
     void ChangeState(State newState)
     {
+        if (newState == state) return;
+        state = newState;
+
         switch (newState)
         {
             case State.Browsing:
@@ -99,13 +124,9 @@ public class CustomerAI : MonoBehaviour
                 break;
         }
 
-        if (newState != state)
-        {
-            state = newState;
-        }
     }
 
-    void Browsing()
+    IEnumerator Browsing()
     {
         if (!agent.hasPath)
         {
@@ -113,32 +134,25 @@ public class CustomerAI : MonoBehaviour
             agent.SetDestination(currentDestination.position);
         }
 
-        if (agent.pathPending) return;
+        while (agent.pathPending) yield return null;
         //Khi agent đến vị trí thì chuyển sang Picking
-        if (agent.remainingDistance < agent.stoppingDistance) ChangeState(State.Picking);
+        while (agent.remainingDistance > agent.stoppingDistance) yield return null;
     }
 
-    void Picking()
+    IEnumerator Picking()
     {
-        //Đứng im một vài giây thì chuyển sang Paying
-        if (idleTimer > 0)
-        {
-            idleTimer -= Time.deltaTime;
-            agent.updateRotation = false;
-            Vector3 lookAtPosition = (currentDestination.position - transform.position).normalized;
-            lookAtPosition.y = 0;
-            LookAt(lookAtPosition);
-        }
-        else
-        {
-            agent.updateRotation = true;
-            ChangeState(State.Paying);
-        }
+        Vector3 lookAtPosition = (currentDestination.position - transform.position).normalized;
+        lookAtPosition.y = 0;
+        yield return StartCoroutine(LookAt(lookAtPosition));
+
+        yield return new WaitForSeconds(2f);
+
+        currentBuyValue += Random.Range(10, 50);
     }
 
-    void Paying()
+    IEnumerator Paying()
     {
-        if (!agent.hasPath && currentCashier == null)
+        while (!agent.hasPath && currentCashier == null)
         {
             int retryCount = 0;
             const int maxRetries = 5; // Giới hạn số lần thử để tránh vô hạn
@@ -159,7 +173,10 @@ public class CustomerAI : MonoBehaviour
                     }
                 }
                 retryCount++;
+                yield return null;
             }
+
+            yield return null;
 
             if (currentCashier == null)
             {
@@ -167,24 +184,25 @@ public class CustomerAI : MonoBehaviour
             }
         }
 
-        if (agent.pathPending) return;
-        if (agent.remainingDistance < agent.stoppingDistance)
-        {
-            currentCashier.StartProcess(this);
-            Vector3 lookAtPosition = (currentCashier.transform.position - transform.position).normalized;
-            lookAtPosition.y = 0;
-            LookAt(lookAtPosition);
-            ChangeAnimation("Idle");
-        }
+        while (agent.pathPending) yield return null;
+
+        while (agent.remainingDistance > agent.stoppingDistance) yield return null;
+
+        currentCashier.StartProcess(this);
+        Vector3 lookAtPosition = (currentCashier.transform.position - transform.position).normalized;
+        lookAtPosition.y = 0;
+        yield return StartCoroutine(LookAt(lookAtPosition));
+        ChangeAnimation("Idle");
     }
 
     public void DonePaying()
     {
         ChangeState(State.Exiting);
+        MoneyManager.instance.AddMoney(currentBuyValue);
         currentCashier = null;
     }
 
-    void Exiting()
+    IEnumerator Exiting()
     {
         //Di chuyển ra khỏi cửa
         if (!agent.hasPath)
@@ -192,17 +210,24 @@ public class CustomerAI : MonoBehaviour
             agent.SetDestination(doorDestination.position);
         }
 
-        if (agent.pathPending) return;
-        if (agent.remainingDistance < agent.stoppingDistance)
-        {
-            CustomerPool.instance.PoolCustomer(gameObject);
-            //PoolThisObject
-        }
+        while (agent.pathPending) yield return null;
+        while (agent.remainingDistance > agent.stoppingDistance) yield return null;
+
+        CustomerPool.instance.PoolCustomer(gameObject);
+        //PoolThisObject
+
     }
 
-    void LookAt(Vector3 lookAtPosition)
+    IEnumerator LookAt(Vector3 lookAtPosition)
     {
+        agent.updateRotation = false;
         Quaternion rotation = Quaternion.LookRotation(lookAtPosition);
-        transform.rotation = Quaternion.Slerp(transform.rotation, rotation, 5 * Time.deltaTime);
+
+        while (Quaternion.Angle(transform.rotation, rotation) > 0.01f)
+        {
+            transform.rotation = Quaternion.Slerp(transform.rotation, rotation, 5 * Time.deltaTime);
+            yield return null;
+        }
+        agent.updateRotation = true;
     }
 }

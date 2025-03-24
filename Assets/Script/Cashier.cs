@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.EventSystems;
 
-public class Cashier : MonoBehaviour
+public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
 {
     public float processTime;
     public bool isAvailable => customers.Count < maxCustomer;
@@ -17,10 +18,13 @@ public class Cashier : MonoBehaviour
 
     public Queue<CustomerAI> customers = new Queue<CustomerAI>();
 
+    public float[] processTimeUpgradeMileStones = { 8, 6, 5, 3 };
+    public int currentUpgradeIndex = 0;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        processTime = processTimeUpgradeMileStones[currentUpgradeIndex];
     }
 
     // Update is called once per frame
@@ -75,5 +79,24 @@ public class Cashier : MonoBehaviour
 
         }
         processCoroutine = null;
+    }
+
+    public void Upgrade()
+    {
+       
+    }
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        if (currentUpgradeIndex + 1 >= processTimeUpgradeMileStones.Length) return;
+
+        UpgradeUI.instance.ShowUpgradePanel(name, "Process Time", processTime, processTimeUpgradeMileStones[currentUpgradeIndex + 1], OnUpgraded);
+    }
+
+    public void OnUpgraded()
+    {
+        if (currentUpgradeIndex + 1 >= processTimeUpgradeMileStones.Length) return;
+        currentUpgradeIndex++;
+        processTime = processTimeUpgradeMileStones[currentUpgradeIndex];
     }
 }
