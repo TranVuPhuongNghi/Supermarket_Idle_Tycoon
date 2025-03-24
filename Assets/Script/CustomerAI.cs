@@ -23,6 +23,9 @@ public class CustomerAI : MonoBehaviour
 
     private int currentBuyValue = 0;
 
+    public float arrivalTime;
+    public bool isSubscribed;
+
     public enum State
     {
         None,
@@ -77,11 +80,9 @@ public class CustomerAI : MonoBehaviour
             {
                 case State.Browsing:
                     yield return StartCoroutine(Browsing());
-                    ChangeState(State.Picking);
                     break;
                 case State.Picking:
                     yield return StartCoroutine(Picking());
-                    ChangeState(State.Paying);
                     break;
                 case State.Paying:
                     yield return StartCoroutine(Paying());
@@ -137,6 +138,7 @@ public class CustomerAI : MonoBehaviour
         while (agent.pathPending) yield return null;
         //Khi agent đến vị trí thì chuyển sang Picking
         while (agent.remainingDistance > agent.stoppingDistance) yield return null;
+        ChangeState(State.Picking);
     }
 
     IEnumerator Picking()
@@ -148,51 +150,52 @@ public class CustomerAI : MonoBehaviour
         yield return new WaitForSeconds(2f);
 
         currentBuyValue += Random.Range(10, 50);
+        ChangeState(State.Paying);
     }
 
     IEnumerator Paying()
     {
-        while (!agent.hasPath && currentCashier == null)
+        while (!isSubscribed) // Lặp cho đến khi đăng ký slot thành công
         {
-            int retryCount = 0;
-            const int maxRetries = 5; // Giới hạn số lần thử để tránh vô hạn
-
-            while (retryCount < maxRetries)
-            {
-                currentCashier = CashierManager.instance.GetAvailableCashier();
-                if (currentCashier != null)
-                {
-                    currentSubscribeSlotIndex = currentCashier.currentAvailableStandingIndex;
-                    if (currentSubscribeSlotIndex < currentCashier.standPosition.Length)
-                    {
-                        Transform standingPosition = currentCashier.standPosition[currentSubscribeSlotIndex];
-                        Debug.Log(standingPosition + " Đăng ký bởi " + gameObject.name);
-                        currentCashier.SubscribeSlot();
-                        agent.SetDestination(standingPosition.position);
-                        break;
-                    }
-                }
-                retryCount++;
-                yield return null;
-            }
-
-            yield return null;
+            currentCashier = CashierManager.instance.GetAvailableCashier();
 
             if (currentCashier == null)
             {
-                Debug.LogWarning("Không tìm thấy quầy tính tiền khả dụng cho " + gameObject.name);
+                yield return new WaitForSeconds(2f); // Đợi rồi thử lại
+                yield break;
             }
+
+            int standIndex = currentCashier.SubscribeSlot(this);
+            if (standIndex == -1)
+            {
+                currentCashier = null;
+                yield return new WaitForSeconds(2f); // Đợi rồi thử tìm quầy khác
+                yield break;
+            }
+
+            isSubscribed = true; // Đánh dấu đã đăng ký thành công
+            Transform currentStandPosition = currentCashier.standPosition[standIndex];
+
+            if (!agent.hasPath) agent.SetDestination(currentStandPosition.position);
+
+            while (agent.pathPending) yield return null;
+            while (agent.remainingDistance > agent.stoppingDistance) yield return null;
+
+
+            if (currentCashier == null)
+            {
+                yield return new WaitForSeconds(2f); // Đợi rồi thử lại
+                yield break;
+            }
+
+            arrivalTime = Time.time; // Ghi lại thời gian đến quầy
+            currentCashier.StartProcess(this);
+
+            Vector3 lookAtPosition = (currentCashier.transform.position - transform.position).normalized;
+            lookAtPosition.y = 0;
+            yield return StartCoroutine(LookAt(lookAtPosition));
+            ChangeAnimation("Idle");
         }
-
-        while (agent.pathPending) yield return null;
-
-        while (agent.remainingDistance > agent.stoppingDistance) yield return null;
-
-        currentCashier.StartProcess(this);
-        Vector3 lookAtPosition = (currentCashier.transform.position - transform.position).normalized;
-        lookAtPosition.y = 0;
-        yield return StartCoroutine(LookAt(lookAtPosition));
-        ChangeAnimation("Idle");
     }
 
     public void DonePaying()

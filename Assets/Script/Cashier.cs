@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.XR.Haptics;
 
 public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
 {
@@ -33,28 +34,46 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
         
     }
 
-    public void SubscribeSlot()
+    public int SubscribeSlot(CustomerAI customer)
     {
-        if (customers.Count >= maxCustomer) return;
+        if (customer.isSubscribed) return -1; // Nếu đã đăng ký, không cho đăng ký lần nữa
+        if (currentAvailableStandingIndex >= standPosition.Length) return -1;
+        if (customers.Count >= maxCustomer) return -1;
+        if (customers.Contains(customer)) return -1;
         currentAvailableStandingIndex++;
+        return currentAvailableStandingIndex - 1;
     }
 
     public void StartProcess(CustomerAI customer)
     {
-        if(customers.Contains(customer)) return;
+        if (customers.Contains(customer)) return;
         customers.Enqueue(customer);
 
+        customers = new Queue<CustomerAI>(customers.OrderBy(c => c.arrivalTime));
+
+        //Đăng ký trc tới sau, đăng ký sau tới trước?
+        //Đăng ký sau tới trước thì đc xử lý trước
         if (processCoroutine == null)
         {
             processCoroutine = StartCoroutine(ProcessQueue());
         }
+
     }
 
     IEnumerator ProcessQueue()
     {
-        while(customers.Count > 0)
+        while (customers.Count > 0)
         {
             CustomerAI currentCustomer = customers.Peek();
+            NavMeshAgent agent = currentCustomer.GetComponent<NavMeshAgent>();
+
+            if (agent != null)
+            {
+                agent.SetDestination(standPosition[0].position);
+            }
+
+            while (agent.pathPending) yield return null;
+            while (agent.remainingDistance > agent.stoppingDistance) yield return null;
             yield return new WaitForSeconds(processTime);
 
             customers.Dequeue();
@@ -63,23 +82,28 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
             currentAvailableStandingIndex--;
             currentAvailableStandingIndex = Mathf.Max(currentAvailableStandingIndex, 0);
 
+            // Cập nhật lại vị trí của tất cả khách hàng theo thứ tự đến
             int i = 0;
+            List<CustomerAI> sortedCustomers = customers.OrderBy(c => c.arrivalTime).ToList();
+            customers = new Queue<CustomerAI>(sortedCustomers);
+
             foreach (CustomerAI customer in customers)
             {
-                if (i >= standPosition.Length) break; // Tránh lỗi out of bounds
-                NavMeshAgent agent = customer.GetComponent<NavMeshAgent>();
+                if (i >= standPosition.Length) break;
+                NavMeshAgent agent1 = customer.GetComponent<NavMeshAgent>();
 
-                if (agent != null)
+                if (agent1 != null)
                 {
-                    agent.SetDestination(standPosition[i].position);
+                    agent1.SetDestination(standPosition[i].position);
                 }
 
                 i++;
             }
-
         }
+
         processCoroutine = null;
     }
+
 
     public void Upgrade()
     {

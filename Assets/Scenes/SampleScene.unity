@@ -8022,7 +8022,7 @@ MonoBehaviour:
   - {fileID: 1697495764545332061, guid: becc34beab52dee408569f1c74772d17, type: 3}
   - {fileID: 5640377789228099521, guid: 0fc2fd6da2a3c8f4a99dff771b2c9cd2, type: 3}
   spawnPosition: {fileID: 1766436243}
-  maxCustomerCount: 5
+  maxCustomerCount: 11
   activeCustomerCount: 0
   destinations:
   - {fileID: 1356051135}

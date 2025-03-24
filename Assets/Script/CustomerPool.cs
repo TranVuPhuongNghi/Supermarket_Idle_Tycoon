@@ -52,6 +52,7 @@ public class CustomerPool : MonoBehaviour
     void SpawnCustomer()
     {
         if (activeCustomerCount + 1 > maxCustomerCount) return;
+        if(customerQueue.Count <= 0) return;
         activeCustomerCount++;
         var go = customerQueue.Dequeue();
         go.transform.position = spawnPosition.position;
