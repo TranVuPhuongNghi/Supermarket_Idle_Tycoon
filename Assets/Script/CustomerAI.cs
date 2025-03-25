@@ -12,6 +12,7 @@ public class CustomerAI : MonoBehaviour
 
     public Transform[] destinations;
     public Transform doorDestination;
+    public Transform basketPosition;
 
     public float idleCooldown;
     public float idleTimer;
@@ -25,10 +26,15 @@ public class CustomerAI : MonoBehaviour
 
     public float arrivalTime;
     public bool isSubscribed;
+    private int currentStandIndex = -1;
+
+    public GameObject emptyBasket;
+    public GameObject fullBasket;
 
     public enum State
     {
         None,
+        GetBasket,
         Browsing,
         Picking,
         Paying,
@@ -46,7 +52,9 @@ public class CustomerAI : MonoBehaviour
         currentAnimation = "";
         state = State.None;
         currentBuyValue = 0;
-        ChangeState(State.Browsing);
+        emptyBasket.SetActive(false);
+        fullBasket.SetActive(false);
+        ChangeState(State.GetBasket);
         StartCoroutine(StateMachine());
     }
 
@@ -56,8 +64,10 @@ public class CustomerAI : MonoBehaviour
         state = State.None;
         currentAnimation = "";
         currentBuyValue = 0;
+        emptyBasket.SetActive(false);
+        fullBasket.SetActive(false);
         if (animator != null)
-            ChangeState(State.Browsing);
+            ChangeState(State.GetBasket);
         StartCoroutine(StateMachine());
     }
 
@@ -78,6 +88,9 @@ public class CustomerAI : MonoBehaviour
         {
             switch (state)
             {
+                case State.GetBasket:
+                    yield return StartCoroutine(GetBasket());
+                    break;
                 case State.Browsing:
                     yield return StartCoroutine(Browsing());
                     break;
@@ -122,9 +135,20 @@ public class CustomerAI : MonoBehaviour
                 break;
             case State.Exiting:
                 ChangeAnimation("Walk");
+                isSubscribed = false;
                 break;
         }
 
+    }
+
+    IEnumerator GetBasket()
+    {
+        if (!agent.hasPath) agent.SetDestination(basketPosition.position);
+        while(agent.pathPending) yield return null;
+        while(agent.remainingDistance > agent.stoppingDistance) yield return null;
+        yield return new WaitForSeconds(0.2f);
+        emptyBasket.SetActive(true);
+        ChangeState(State.Browsing);
     }
 
     IEnumerator Browsing()
@@ -149,6 +173,8 @@ public class CustomerAI : MonoBehaviour
 
         yield return new WaitForSeconds(2f);
 
+        emptyBasket.SetActive(false);
+        fullBasket.SetActive(true);
         currentBuyValue += Random.Range(10, 50);
         ChangeState(State.Paying);
     }
@@ -165,16 +191,16 @@ public class CustomerAI : MonoBehaviour
                 yield break;
             }
 
-            int standIndex = currentCashier.SubscribeSlot(this);
-            if (standIndex == -1)
+            currentStandIndex = currentCashier.SubscribeSlot(this);
+            if (currentStandIndex == -1)
             {
-                currentCashier = null;
                 yield return new WaitForSeconds(2f); // Đợi rồi thử tìm quầy khác
+                isSubscribed = false;
                 yield break;
             }
 
             isSubscribed = true; // Đánh dấu đã đăng ký thành công
-            Transform currentStandPosition = currentCashier.standPosition[standIndex];
+            Transform currentStandPosition = currentCashier.standPosition[currentStandIndex];
 
             if (!agent.hasPath) agent.SetDestination(currentStandPosition.position);
 
@@ -182,11 +208,7 @@ public class CustomerAI : MonoBehaviour
             while (agent.remainingDistance > agent.stoppingDistance) yield return null;
 
 
-            if (currentCashier == null)
-            {
-                yield return new WaitForSeconds(2f); // Đợi rồi thử lại
-                yield break;
-            }
+            //Tới đây thì vì lý do nào đó mà currentCashier có thể lại bị null dù đã chắc chắn đăng ký ở khúc trên rồi
 
             arrivalTime = Time.time; // Ghi lại thời gian đến quầy
             currentCashier.StartProcess(this);
@@ -197,7 +219,6 @@ public class CustomerAI : MonoBehaviour
             ChangeAnimation("Idle");
         }
     }
-
     public void DonePaying()
     {
         ChangeState(State.Exiting);

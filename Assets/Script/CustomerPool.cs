@@ -13,6 +13,7 @@ public class CustomerPool : MonoBehaviour
 
     public Transform[] destinations;
     public Transform doorDestination;
+    public Transform basketPosition;
 
     NavMeshHit hit;
     float maxDistance = 5f; // Bán kính tìm kiếm gần NavMesh
@@ -27,7 +28,7 @@ public class CustomerPool : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 20; i++)
         {
             GameObject go = null;
             if (NavMesh.SamplePosition(spawnPosition.position, out hit, maxDistance, NavMesh.AllAreas))
@@ -42,6 +43,7 @@ public class CustomerPool : MonoBehaviour
             CustomerAI customerAI = go.GetComponent<CustomerAI>();
             customerAI.destinations = destinations;
             customerAI.doorDestination = doorDestination;
+            customerAI.basketPosition = basketPosition;
             customerQueue.Enqueue(go);
             go.SetActive(false);
         }

@@ -18,16 +18,18 @@ public class MoneyManager : MonoBehaviour
         moneyText.text = "CASH: " + currentMoney.ToString("000000");
     }
 
-    public void AddMoney(int ammount)
+    public bool AddMoney(int ammount)
     {
         currentMoney += ammount;
         moneyText.text = "CASH: " + currentMoney.ToString("000000");
+        return true;
     }
 
-    public void CostMoney(int ammount)
+    public bool CostMoney(int ammount)
     {
-        if (currentMoney < ammount) return;
+        if (currentMoney < ammount) return false;
         currentMoney -= ammount;
         moneyText.text = "CASH: " + currentMoney.ToString("000000");
+        return true;
     }
 }

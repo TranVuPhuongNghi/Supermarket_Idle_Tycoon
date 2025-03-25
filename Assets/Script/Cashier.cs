@@ -44,6 +44,7 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
         return currentAvailableStandingIndex - 1;
     }
 
+
     public void StartProcess(CustomerAI customer)
     {
         if (customers.Contains(customer)) return;
@@ -78,7 +79,6 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
 
             customers.Dequeue();
             currentCustomer.DonePaying();
-
             currentAvailableStandingIndex--;
             currentAvailableStandingIndex = Mathf.Max(currentAvailableStandingIndex, 0);
 
