@@ -11,13 +11,12 @@ public class CustomerPool : MonoBehaviour
     public int maxCustomerCount;
     public int activeCustomerCount;
 
-    public Transform[] destinations;
+    public List<Transform> destinations = new List<Transform>();
     public Transform doorDestination;
     public Transform basketPosition;
 
     NavMeshHit hit;
     float maxDistance = 5f; // Bán kính tìm kiếm gần NavMesh
-
 
 
     private void Awake()
@@ -59,6 +58,7 @@ public class CustomerPool : MonoBehaviour
         var go = customerQueue.Dequeue();
         go.transform.position = spawnPosition.position;
         go.SetActive(true);
+        go.GetComponent<CustomerAI>().destinations = destinations;
     }
 
     public void PoolCustomer(GameObject customer)
@@ -72,5 +72,10 @@ public class CustomerPool : MonoBehaviour
     void Update()
     {
         
+    }
+
+    public void UpdateDestination(Transform newDestination)
+    {
+        destinations.Add(newDestination);
     }
 }

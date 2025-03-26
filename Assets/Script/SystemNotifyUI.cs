@@ -27,14 +27,18 @@ public class SystemNotifyUI : MonoBehaviour
 
     public void SendNotify(string _title, string _content, System.Action onYesAction)
     {
+        currentYesAction = null;
+
         panel.SetActive(true);
         title.text = _title;
         content.text = _content;
+
+        yesButton.onClick.RemoveAllListeners();
+
         yesButton.onClick.AddListener(() =>
         {
             currentYesAction = onYesAction;
             currentYesAction?.Invoke();
-            currentYesAction = null;
         });
     }
 }

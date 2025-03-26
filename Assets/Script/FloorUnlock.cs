@@ -18,6 +18,7 @@ public class FloorUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler
             {
                 itemUnlock.enabled = isUnlocked;
             }
+        prompt.SetActive(true);
     }
 
     public void Unlock()
@@ -31,6 +32,7 @@ public class FloorUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler
                     itemUnlock.enabled = isUnlocked;
                 }
             UpdateState();
+            Destroy(this);
         }
     }
 

@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Collections.Generic;
 using System.Runtime.InteropServices.WindowsRuntime;
 using UnityEngine;
 using UnityEngine.AI;
@@ -10,7 +11,7 @@ public class CustomerAI : MonoBehaviour
     private Animator animator;
     private Transform currentDestination;
 
-    public Transform[] destinations;
+    public List<Transform> destinations = new List<Transform>();
     public Transform doorDestination;
     public Transform basketPosition;
 
@@ -155,7 +156,7 @@ public class CustomerAI : MonoBehaviour
     {
         if (!agent.hasPath)
         {
-            currentDestination = destinations[Random.Range(0, destinations.Length)];
+            currentDestination = destinations[Random.Range(0, destinations.Count)];
             agent.SetDestination(currentDestination.position);
         }
 
