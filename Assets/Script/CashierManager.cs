@@ -5,14 +5,14 @@ using UnityEngine;
 public class CashierManager : MonoBehaviour
 {
     public static CashierManager instance;
-    public Cashier[] cashiers;
+    public List<Cashier> cashiers = new List<Cashier>();
 
     private void Awake()
     {
         instance = this;
     }
 
-    public Cashier GetAvailableCashier()
+    public Cashier GetBestCashier()
     {
         List<Cashier> availableCashiers = new List<Cashier>();
         foreach(Cashier c in cashiers)
@@ -26,5 +26,10 @@ public class CashierManager : MonoBehaviour
 
         Cashier bestCashier = availableCashiers.OrderBy(c => c.currentAvailableStandingIndex).First();
         return bestCashier;
+    }
+
+    public void UpdateCashier(Cashier newCashier)
+    {
+        cashiers.Add(newCashier);
     }
 }

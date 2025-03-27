@@ -8,6 +8,13 @@ public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler
     //public GameObject prompt;
     public int unlockCost;
     private List<Transform> childList = new List<Transform>();
+    public List<Transform> destinations;
+    public enum ItemType
+    {
+        Cashier,
+        Goods,
+    }
+    public ItemType type;
 
     public void Unlock()
     {
@@ -17,6 +24,12 @@ public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler
             {
                 child.gameObject.SetActive(true);
             }
+            FloorCam.instance.UpdateFloorVisual();
+
+            if (type == ItemType.Goods) CustomerPool.instance.UpdateDestination(destinations);
+            else if (type == ItemType.Cashier) CashierManager.instance.UpdateCashier(GetComponentInChildren<Cashier>());
+ 
+            Destroy(GetComponent<Collider>());
             Destroy(this);
         }
     }
@@ -27,7 +40,7 @@ public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    void Awake()
     {
         //prompt.SetActive(true);
         foreach(Transform child in transform)

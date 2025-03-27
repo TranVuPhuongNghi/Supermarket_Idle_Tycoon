@@ -184,7 +184,7 @@ public class CustomerAI : MonoBehaviour
     {
         while (!isSubscribed) // Lặp cho đến khi đăng ký slot thành công
         {
-            currentCashier = CashierManager.instance.GetAvailableCashier();
+            currentCashier = CashierManager.instance.GetBestCashier();
 
             if (currentCashier == null)
             {

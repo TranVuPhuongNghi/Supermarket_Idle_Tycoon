@@ -74,8 +74,8 @@ public class CustomerPool : MonoBehaviour
         
     }
 
-    public void UpdateDestination(Transform newDestination)
+    public void UpdateDestination(List<Transform> newDestinations)
     {
-        destinations.Add(newDestination);
+        destinations.AddRange(newDestinations);
     }
 }
