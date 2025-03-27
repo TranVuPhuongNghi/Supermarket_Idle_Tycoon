@@ -6,12 +6,18 @@ using UnityEngine.EventSystems;
 public class FloorCam : MonoBehaviour
 {
     public static FloorCam instance;
+    private Camera cam;
     private PhysicsRaycaster m_Raycaster;
     public float offsetY;
 
     public List<Transform> floorTransforms = new List<Transform>();
     public Transform currentFloor;
     public TextMeshProUGUI floorText;
+
+    public float zoomSpeed = 5f; // Tốc độ zoom
+    public float currentFOV;
+    public float minFOV = 20; // Giới hạn gần nhất
+    public float maxFOV = 60;  // Giới hạn xa nhất
 
     private void Awake()
     {
@@ -22,7 +28,10 @@ public class FloorCam : MonoBehaviour
     void Start()
     {
         m_Raycaster = GetComponent<PhysicsRaycaster>();
+        cam = GetComponent<Camera>();
         currentFloor = floorTransforms[0];
+        currentFOV = minFOV;
+        cam.fieldOfView = currentFOV;
         UpdateTransform();
     }
 
@@ -43,21 +52,26 @@ public class FloorCam : MonoBehaviour
         if(currentIndex == 0) floorText.text = "GF";
         else floorText.text = currentIndex.ToString() + "F";
 
+        int mask = 1;
+
         foreach (Transform t in floorTransforms)
         {
             int index = floorTransforms.IndexOf(t);
-
-            foreach (Renderer r in t.GetComponentsInChildren<Renderer>())
-            {
-                r.enabled = (t == currentFloor) || (currentIndex > index);
-            }
-
             Canvas canvas = t.GetComponentInChildren<Canvas>(true); 
             if (canvas != null)
             {
                 canvas.enabled = (t == currentFloor) || (currentIndex > index);
             }
         }
+
+        for (int i = 1; i <= currentIndex + 1; i++)
+        {
+            mask |= (1 << LayerMask.NameToLayer($"Floor{i}"));
+
+        }
+
+        cam.cullingMask = mask;
+
     }
 
 
@@ -80,6 +94,13 @@ public class FloorCam : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        
+        float scroll = Input.GetAxis("Mouse ScrollWheel"); // Lấy giá trị lăn chuột
+        if (scroll != 0)
+        {
+            currentFOV -= scroll * zoomSpeed;
+            // Giới hạn khoảng cách
+            currentFOV = Mathf.Clamp(currentFOV, minFOV, maxFOV);
+            cam.fieldOfView = currentFOV;
+        }
     }
 }

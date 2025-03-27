@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.XR.Haptics;
+using UnityEngine.UI;
 
 public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
 {
@@ -22,10 +22,17 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
     public float[] processTimeUpgradeMileStones = { 8, 6, 5, 3 };
     public int currentUpgradeIndex = 0;
 
+    public CanvasGroup progressBar;
+    public Slider progressSlider;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         processTime = processTimeUpgradeMileStones[currentUpgradeIndex];
+        progressBar = transform.parent.GetComponentInChildren<CanvasGroup>();
+        progressSlider = progressBar.GetComponent<Slider>();
+        progressBar.alpha = 0;
+        CashierManager.instance.UpdateCashier(this);
     }
 
     // Update is called once per frame
@@ -75,7 +82,18 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
 
             while (agent.pathPending) yield return null;
             while (agent.remainingDistance > agent.stoppingDistance) yield return null;
-            yield return new WaitForSeconds(processTime);
+
+            float process = 0;
+
+            while(process < processTime)
+            {
+                process += Time.deltaTime;
+                StartCoroutine(SetProgressBarAlpha(1));
+                progressSlider.value = process / processTime;
+                yield return null;
+            }
+
+            StartCoroutine(SetProgressBarAlpha(0));
 
             customers.Dequeue();
             currentCustomer.DonePaying();
@@ -104,7 +122,21 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
         processCoroutine = null;
     }
 
+    IEnumerator SetProgressBarAlpha(float targetAlpha, float duration = 0.3f)
+    {
+        float startAlpha = progressBar.alpha;
+        float elapsedTime = 0;
 
+        while(elapsedTime < duration)
+        {
+            elapsedTime += Time.deltaTime;
+            progressBar.alpha = Mathf.Lerp(startAlpha, targetAlpha, elapsedTime / duration);
+            yield return null;
+        }
+
+        progressBar.alpha = targetAlpha;
+
+    }
     public void Upgrade()
     {
        

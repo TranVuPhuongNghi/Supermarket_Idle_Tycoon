@@ -10,9 +10,10 @@ public class CashierManager : MonoBehaviour
     private void Awake()
     {
         instance = this;
+        cashiers.Clear();
     }
 
-    public Cashier GetBestCashier()
+    public Cashier GetBestCashier(Transform customerPosition)
     {
         List<Cashier> availableCashiers = new List<Cashier>();
         foreach(Cashier c in cashiers)
@@ -24,7 +25,9 @@ public class CashierManager : MonoBehaviour
         if(availableCashiers.Count == 0)
         return null;
 
-        Cashier bestCashier = availableCashiers.OrderBy(c => c.currentAvailableStandingIndex).First();
+        Cashier bestCashier = availableCashiers.OrderBy(c => Vector3.Distance(c.transform.position, customerPosition.position))
+                                               .ThenBy(c => c.currentAvailableStandingIndex)
+                                               .First();
         return bestCashier;
     }
 

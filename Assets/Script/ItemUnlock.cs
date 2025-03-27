@@ -1,14 +1,13 @@
 ﻿using System.Collections.Generic;
-using UnityEditor.Animations;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler
+public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler, IPointerEnterHandler, IPointerExitHandler
 {
-    //public GameObject prompt;
+    public GameObject unlockPrompt;
     public int unlockCost;
     private List<Transform> childList = new List<Transform>();
-    public List<Transform> destinations;
+    public List<Transform> destinations = new List<Transform>();
     public enum ItemType
     {
         Cashier,
@@ -27,8 +26,9 @@ public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler
             FloorCam.instance.UpdateFloorVisual();
 
             if (type == ItemType.Goods) CustomerPool.instance.UpdateDestination(destinations);
-            else if (type == ItemType.Cashier) CashierManager.instance.UpdateCashier(GetComponentInChildren<Cashier>());
  
+            unlockPrompt.SetActive(false);
+
             Destroy(GetComponent<Collider>());
             Destroy(this);
         }
@@ -42,12 +42,21 @@ public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
     {
-        //prompt.SetActive(true);
+        unlockPrompt = transform.Find("Canvas").gameObject;
         foreach(Transform child in transform)
         {
+            if(child.name.Contains("Destination"))
+            destinations.Add(child);
+
             childList.Add(child);
             child.gameObject.SetActive(false);
         }
+        unlockPrompt.SetActive(false);
+    }
+
+    private void OnEnable()
+    {
+        
     }
 
     // Update is called once per frame
@@ -58,6 +67,17 @@ public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        SystemNotifyUI.instance.SendNotify("Mở khoá", $"Bạn có chắc muốn mở khóa vật dụng này với giá {unlockCost} không?", Unlock);
+        string objectName = type == ItemType.Cashier ? "Quầy thu ngân" : "Kệ hàng hoá";
+        SystemNotifyUI.instance.SendNotify("Mở khoá", $"Bạn có chắc muốn mở khóa {objectName} này với giá {unlockCost} không?", Unlock);
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        unlockPrompt.SetActive(true);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        unlockPrompt.SetActive(false);
     }
 }

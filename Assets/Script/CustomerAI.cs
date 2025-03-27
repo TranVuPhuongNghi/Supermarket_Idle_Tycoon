@@ -184,10 +184,11 @@ public class CustomerAI : MonoBehaviour
     {
         while (!isSubscribed) // Lặp cho đến khi đăng ký slot thành công
         {
-            currentCashier = CashierManager.instance.GetBestCashier();
+            currentCashier = CashierManager.instance.GetBestCashier(transform);
 
             if (currentCashier == null)
             {
+                ChangeAnimation("Idle");
                 yield return new WaitForSeconds(2f); // Đợi rồi thử lại
                 yield break;
             }
@@ -195,6 +196,7 @@ public class CustomerAI : MonoBehaviour
             currentStandIndex = currentCashier.SubscribeSlot(this);
             if (currentStandIndex == -1)
             {
+                ChangeAnimation("Idle");
                 yield return new WaitForSeconds(2f); // Đợi rồi thử tìm quầy khác
                 isSubscribed = false;
                 yield break;
