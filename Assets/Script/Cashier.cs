@@ -20,25 +20,30 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
     public Queue<CustomerAI> customers = new Queue<CustomerAI>();
 
     public float[] processTimeUpgradeMileStones = { 8, 6, 5, 3 };
+
     public int currentUpgradeIndex = 0;
 
     public CanvasGroup progressBar;
     public Slider progressSlider;
 
+    public int floorIndex;
+
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        processTime = processTimeUpgradeMileStones[currentUpgradeIndex];
+        processTime = processTimeUpgradeMileStones[0];
         progressBar = transform.parent.GetComponentInChildren<CanvasGroup>();
         progressSlider = progressBar.GetComponent<Slider>();
         progressBar.alpha = 0;
         CashierManager.instance.UpdateCashier(this);
+        MoneyManager.instance.UpdateProfit(GetProfit(0, floorIndex));
     }
 
     // Update is called once per frame
     void Update()
     {
-        
+
     }
 
     public int SubscribeSlot(CustomerAI customer)
@@ -85,7 +90,7 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
 
             float process = 0;
 
-            while(process < processTime)
+            while (process < processTime)
             {
                 process += Time.deltaTime;
                 StartCoroutine(SetProgressBarAlpha(1));
@@ -127,7 +132,7 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
         float startAlpha = progressBar.alpha;
         float elapsedTime = 0;
 
-        while(elapsedTime < duration)
+        while (elapsedTime < duration)
         {
             elapsedTime += Time.deltaTime;
             progressBar.alpha = Mathf.Lerp(startAlpha, targetAlpha, elapsedTime / duration);
@@ -139,20 +144,42 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
     }
     public void Upgrade()
     {
-       
+
     }
 
     public void OnPointerDown(PointerEventData eventData)
     {
         if (currentUpgradeIndex + 1 >= processTimeUpgradeMileStones.Length) return;
 
-        UpgradeUI.instance.ShowUpgradePanel(name, "Process Time", processTime, processTimeUpgradeMileStones[currentUpgradeIndex + 1], OnUpgraded);
+        UpgradeUI.instance.ShowUpgradePanel(name, "Process Time", processTime, processTimeUpgradeMileStones[currentUpgradeIndex + 1], GetUpgradeCost(currentUpgradeIndex + 1, floorIndex), OnUpgraded);
     }
 
     public void OnUpgraded()
     {
-        if (currentUpgradeIndex + 1 >= processTimeUpgradeMileStones.Length) return;
+        if (MoneyManager.instance.currentMoney < GetUpgradeCost(currentUpgradeIndex + 1, floorIndex)) return;
         currentUpgradeIndex++;
         processTime = processTimeUpgradeMileStones[currentUpgradeIndex];
+
+        MoneyManager.instance.CostMoney(GetUpgradeCost(currentUpgradeIndex, floorIndex));
+        MoneyManager.instance.UpdateProfit(GetProfit(currentUpgradeIndex, floorIndex));
     }
+
+    int GetUpgradeCost(int level, int floorIndex)
+    {
+        int baseUpgradeCost = 50;
+        float upgradeMultiplierCost = 1.2f;
+        float floorMultiplierCost = 0.1f;
+
+        return (int)(baseUpgradeCost * Mathf.Pow(upgradeMultiplierCost, level) * (1 + floorIndex * floorMultiplierCost));
+    }
+
+    int GetProfit(int level, int floorIndex)
+    {
+        int baseProfit = 10;
+        float profitMultiplier = 1.2f;
+        float floorMultiplierCost = 0.1f;
+
+        return (int)(baseProfit * Mathf.Pow(profitMultiplier, level) * (1 + floorIndex * floorMultiplierCost));
+    }
+
 }

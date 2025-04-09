@@ -23,8 +23,6 @@ public class CustomerAI : MonoBehaviour
     private Cashier currentCashier;
     public int currentSubscribeSlotIndex;
 
-    private int currentBuyValue = 0;
-
     public float arrivalTime;
     public bool isSubscribed;
     private int currentStandIndex = -1;
@@ -52,7 +50,6 @@ public class CustomerAI : MonoBehaviour
         idleTimer = idleCooldown;
         currentAnimation = "";
         state = State.None;
-        currentBuyValue = 0;
         emptyBasket.SetActive(false);
         fullBasket.SetActive(false);
         ChangeState(State.GetBasket);
@@ -64,7 +61,6 @@ public class CustomerAI : MonoBehaviour
         idleTimer = idleCooldown;
         state = State.None;
         currentAnimation = "";
-        currentBuyValue = 0;
         emptyBasket.SetActive(false);
         fullBasket.SetActive(false);
         if (animator != null)
@@ -176,7 +172,6 @@ public class CustomerAI : MonoBehaviour
 
         emptyBasket.SetActive(false);
         fullBasket.SetActive(true);
-        currentBuyValue += Random.Range(10, 50);
         ChangeState(State.Paying);
     }
 
@@ -189,7 +184,7 @@ public class CustomerAI : MonoBehaviour
             if (currentCashier == null)
             {
                 ChangeAnimation("Idle");
-                yield return new WaitForSeconds(2f); // Đợi rồi thử lại
+                ChangeState(State.Browsing);
                 yield break;
             }
 
@@ -197,7 +192,7 @@ public class CustomerAI : MonoBehaviour
             if (currentStandIndex == -1)
             {
                 ChangeAnimation("Idle");
-                yield return new WaitForSeconds(2f); // Đợi rồi thử tìm quầy khác
+                ChangeState(State.Browsing);
                 isSubscribed = false;
                 yield break;
             }
@@ -225,7 +220,6 @@ public class CustomerAI : MonoBehaviour
     public void DonePaying()
     {
         ChangeState(State.Exiting);
-        MoneyManager.instance.AddMoney(currentBuyValue);
         currentCashier = null;
     }
 

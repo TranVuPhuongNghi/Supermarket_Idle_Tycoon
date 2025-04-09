@@ -43,6 +43,6 @@ public class FloorUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler
 
     public void OnPointerDown(PointerEventData eventData)
     {
-        SystemNotifyUI.instance.SendNotify("Mở khoá tấng", $"Bạn có muốn mở khoá tầng với {unlockCost} không?", Unlock);
+        SystemNotifyUI.instance.SendNotify("Mở khoá tầng", $"Bạn có muốn mở khoá tầng với {unlockCost} không?", Unlock);
     }
 }

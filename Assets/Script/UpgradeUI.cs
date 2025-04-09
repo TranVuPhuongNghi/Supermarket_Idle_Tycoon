@@ -12,6 +12,7 @@ public class UpgradeUI : MonoBehaviour
     public TextMeshProUGUI statName;
     public TextMeshProUGUI currentStat;
     public TextMeshProUGUI newStat;
+    public TextMeshProUGUI priceText;
     public Button upgradeButton;
 
     private System.Action currentAction;
@@ -23,13 +24,14 @@ public class UpgradeUI : MonoBehaviour
         upgradeUIPanel.SetActive(false);
     }
 
-    public void ShowUpgradePanel(string _objectName, string _statName, float _currentStat, float _newStat, System.Action onUpgraded)
+    public void ShowUpgradePanel(string _objectName, string _statName, float _currentStat, float _newStat, float price, System.Action onUpgraded)
     {
         upgradeUIPanel.SetActive(true);
         objectName.text = _objectName;
         statName.text = _statName;
         currentStat.text = _currentStat.ToString();
         newStat.text = _newStat.ToString();
+        priceText.text = price.ToString();
         currentAction = onUpgraded;
 
         upgradeButton.onClick.AddListener(() =>
