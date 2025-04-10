@@ -7,7 +7,7 @@ public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler, IPoin
     public GameObject unlockPrompt;
     public int unlockCost;
     private List<Transform> childList = new List<Transform>();
-    public List<Transform> destinations = new List<Transform>();
+    public List<Transform> destinations = new List<Transform>(); // Này chỉ dành cho kệ hàng
     public enum ItemType
     {
         Cashier,
@@ -43,7 +43,9 @@ public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler, IPoin
     void Awake()
     {
         unlockPrompt = transform.Find("Canvas").gameObject;
-        foreach(Transform child in transform)
+        unlockPrompt.SetActive(false);
+
+        foreach (Transform child in transform)
         {
             if(child.name.Contains("Destination"))
             destinations.Add(child);
@@ -51,7 +53,6 @@ public class ItemUnlock : MonoBehaviour, IUnlockable, IPointerDownHandler, IPoin
             childList.Add(child);
             child.gameObject.SetActive(false);
         }
-        unlockPrompt.SetActive(false);
     }
 
     private void OnEnable()

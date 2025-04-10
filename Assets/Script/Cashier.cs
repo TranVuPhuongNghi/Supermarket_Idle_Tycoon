@@ -150,8 +150,13 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
     public void OnPointerDown(PointerEventData eventData)
     {
         if (currentUpgradeIndex + 1 >= processTimeUpgradeMileStones.Length) return;
+        //Lấy profit hiện tại
+        string currentProfit = GetProfit(currentUpgradeIndex, floorIndex).ToString() + "/10s";
+        //Lấy profit sau khi được nâng cấp
+        string estimatedProfit = GetProfit(currentUpgradeIndex + 1, floorIndex).ToString() + "/10s";
 
-        UpgradeUI.instance.ShowUpgradePanel(name, "Process Time", processTime, processTimeUpgradeMileStones[currentUpgradeIndex + 1], GetUpgradeCost(currentUpgradeIndex + 1, floorIndex), OnUpgraded);
+
+        UpgradeUI.instance.ShowUpgradePanel(name, "Profit", currentProfit, estimatedProfit, GetUpgradeCost(currentUpgradeIndex + 1, floorIndex), OnUpgraded);
     }
 
     public void OnUpgraded()
@@ -161,7 +166,11 @@ public class Cashier : MonoBehaviour, IUpgradable, IPointerDownHandler
         processTime = processTimeUpgradeMileStones[currentUpgradeIndex];
 
         MoneyManager.instance.CostMoney(GetUpgradeCost(currentUpgradeIndex, floorIndex));
-        MoneyManager.instance.UpdateProfit(GetProfit(currentUpgradeIndex, floorIndex));
+
+        //Chỉ lấy phần được cộng thêm so với mức cũ
+        int currentProfit = GetProfit(currentUpgradeIndex, floorIndex) - GetProfit(currentUpgradeIndex - 1, floorIndex);
+
+        MoneyManager.instance.UpdateProfit(currentProfit);
     }
 
     int GetUpgradeCost(int level, int floorIndex)

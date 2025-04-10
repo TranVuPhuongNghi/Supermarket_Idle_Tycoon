@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 7809527314031894225}
   - component: {fileID: 839168433251195793}
   - component: {fileID: 1634897686238618777}
-  m_Layer: 7
+  m_Layer: 6
   m_Name: Canvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -113,7 +113,7 @@ GameObject:
   - component: {fileID: 1959555807241730764}
   - component: {fileID: 6234520469430635280}
   - component: {fileID: 6024421436168138693}
-  m_Layer: 7
+  m_Layer: 6
   m_Name: Image
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -189,7 +189,7 @@ GameObject:
   - component: {fileID: 1678957656439090428}
   - component: {fileID: 9061253199934815713}
   - component: {fileID: 2889500798278735577}
-  m_Layer: 7
+  m_Layer: 6
   m_Name: Text (TMP)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -326,7 +326,7 @@ GameObject:
   - component: {fileID: 8650591771439594262}
   - component: {fileID: 4213362846561100594}
   - component: {fileID: 1377228682684327182}
-  m_Layer: 7
+  m_Layer: 6
   m_Name: FreezerStanding
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -341,7 +341,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8870313925200613828}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 9.321, y: 0, z: 2.77}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -390,8 +390,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1.93, z: 3.571269}
-  m_Center: {x: 0, y: 0, z: -1.2856345}
+  m_Size: {x: 1, y: 1.93, z: 1.0808649}
+  m_Center: {x: 0, y: 0, z: -0.040432453}
 --- !u!114 &1377228682684327182
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -407,8 +407,6 @@ MonoBehaviour:
   unlockPrompt: {fileID: 0}
   unlockCost: 20
   destinations:
-  - {fileID: 0}
-  - {fileID: 0}
   - {fileID: 2150258896219893726}
   type: 1
 --- !u!1 &8981796398380234528
@@ -420,7 +418,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2150258896219893726}
-  m_Layer: 7
+  m_Layer: 6
   m_Name: GameObject (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -435,13 +433,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8981796398380234528}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
   m_LocalPosition: {x: -0.8, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5150852825837658274}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1001 &5687825694563129372
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -496,7 +494,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 22cb20b7287fbe444980aac0af0d1b1b, type: 3}
       propertyPath: m_Layer
-      value: 7
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

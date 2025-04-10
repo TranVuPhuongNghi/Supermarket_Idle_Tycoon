@@ -24,14 +24,14 @@ public class UpgradeUI : MonoBehaviour
         upgradeUIPanel.SetActive(false);
     }
 
-    public void ShowUpgradePanel(string _objectName, string _statName, float _currentStat, float _newStat, float price, System.Action onUpgraded)
+    public void ShowUpgradePanel(string _objectName, string _statName, string _currentStat, string _newStat, float price, System.Action onUpgraded)
     {
         upgradeUIPanel.SetActive(true);
         objectName.text = _objectName;
         statName.text = _statName;
-        currentStat.text = _currentStat.ToString();
+        currentStat.text = _currentStat;
         newStat.text = _newStat.ToString();
-        priceText.text = price.ToString();
+        priceText.text = "$" + price;
         currentAction = onUpgraded;
 
         upgradeButton.onClick.AddListener(() =>
