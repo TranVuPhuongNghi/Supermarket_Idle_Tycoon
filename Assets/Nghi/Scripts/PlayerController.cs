@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
+    [SerializeField] private PlayerAnimation playerAnimation;
+
     [SerializeField] private float speed = 10f;
     [SerializeField] private float acceleration = 5f;   
     [SerializeField] private float deceleration = 5f;
@@ -29,6 +31,7 @@ public class PlayerController : MonoBehaviour
         //Auto tìm kiếm component CharacterController trên cùng một GameObject Player
         //Khỏi cần phải gán kéo thả thủ công trong Inspector
         characterController = GetComponent<CharacterController>();
+        playerAnimation = GetComponent<PlayerAnimation>();
     }
 
     void Start()
@@ -50,6 +53,7 @@ public class PlayerController : MonoBehaviour
         // giúp phản hồi nhanh hơn cho các hành động di chuyển tức thì.
         // Điều này đặc biệt hữu ích trong các trò chơi yêu cầu phản ứng nhanh và chính xác.
 
+        // ------------------------INPUT PC------------------------
         //Phần smooth cứ để Lerp lo, không cần phải dùng GetAxis vì nó sẽ làm chậm phản hồi
         float pcX = Input.GetAxisRaw("Horizontal");
         float pcZ = Input.GetAxisRaw("Vertical");
@@ -66,6 +70,7 @@ public class PlayerController : MonoBehaviour
         //    mobileInput = new Vector2(joystick.Horizontal, joystick.Vertical);
         //}
 
+        // ------------------------INPUT MOBILE------------------------
         // Nếu có joystick thì Vector2 mobileInput lấy đầu vào từ joystick, 
         // nếu không có thì Vector2 mobileInput = Vector2.zero
         Vector2 mobileInput = joystick != null ?
@@ -104,6 +109,7 @@ public class PlayerController : MonoBehaviour
         //    currentInput = mobileInput.normalized; // Mobile ưu tiên hơn PC, Joystick điều khiển
         //}
 
+        // -----------------------CAMERA----------------------
         // Không đảo input khi thay đổi rotation của camera
         // Giữ nguyên hướng di chuyển dựa trên input ban đầu
         Vector2 currentInput = 
@@ -121,15 +127,15 @@ public class PlayerController : MonoBehaviour
         camForward.Normalize();
         camRight.Normalize();
 
-        Vector3 direction = 
-            (camForward * currentInput.y + camRight * currentInput.x).normalized;
-
         // Như con người, nhân vật khi di chuyển sẽ phải cần có hướng
         // để biết di chuyển tới đâu
         // Hướng di chuyển là một vector 3 chiều (trong không gian 3D) 
         // Tạo vector hướng di chuyển phải dựa trên đầu vào của người chơi 
         // Vector 3 cần 3 tham số x,y,z, trong đó y là chiều cao nên ta để 0
         // x là ngang trái phải, z là dọc trước sau
+
+        Vector3 direction =
+            (camRight * currentInput.x + camForward * currentInput.y).normalized;
 
         // Không normalized direction thì khi đi chéo sẽ nhanh hơn đi thẳng 
         // do vector chéo có độ lớn lớn hơn vector thẳng (như định lý Pytago)
@@ -140,14 +146,14 @@ public class PlayerController : MonoBehaviour
         // Như con người, nhân vật khi di chuyển có hướng cũng sẽ phải có tốc độ
         // để biết di chuyển nhanh hay chậm
         // Vector Hướng di chuyển * Tốc độ = Vector Vận tốc mong muốn
-        Vector3 velocity = direction * speed;
+        Vector3 targetVelocity = direction * speed;
 
         // Áp dụng gia tốc và giảm tốc để tính vận tốc hiện tại, làm mượt chuyển động Lerp
         //direction.magnitude trả về độ lớn của vector direction (độ dài của vector)
         float accelRate = direction.sqrMagnitude > 0 ? acceleration : deceleration;
 
         currentVelocity = Vector3.Lerp(
-            currentVelocity, velocity, accelRate * Time.deltaTime);
+            currentVelocity, targetVelocity, accelRate * Time.deltaTime);
         //Lerp giữa vận tốc hiện tại và vận tốc mục tiêu (hoặc zero nếu không có đầu vào)
         //Nếu có đầu vào di chuyển, sử dụng gia tốc, nếu không có thì dùng giảm tốc
         // Nhân thời gian deltaTime để đảm bảo tính nhất quán theo thời gian
@@ -161,7 +167,7 @@ public class PlayerController : MonoBehaviour
         //if (direction.magnitude > 0)
         //{
         //    // Nếu có đầu vào di chuyển, áp dụng gia tốc
-        //    currentVelocity = Vector3.Lerp(currentVelocity, velocity, acceleration * Time.deltaTime);
+        //    currentVelocity = Vector3.Lerp(currentVelocity, targetVelocity, acceleration * Time.deltaTime);
         //}
         //else
         //{
@@ -169,6 +175,7 @@ public class PlayerController : MonoBehaviour
         //    currentVelocity = Vector3.Lerp(currentVelocity, Vector3.zero, deceleration * Time.deltaTime);
         //}
 
+        // ----------------------ROTATION----------------------
         // Quay nhân vật theo hướng di chuyển
         if (direction.magnitude > 0.001f) // Chỉ quay khi có đầu vào di chuyển
         {
@@ -182,5 +189,16 @@ public class PlayerController : MonoBehaviour
                 rotationSpeed * Time.deltaTime
             );
         }
+
+        // ----------------------ANIMATION----------------------
+        // Tỷ lệ tốc độ hiện tại so với tốc độ tối đa
+        // Tính cái này để làm gì? 
+        // Để truyền vào Animation Controller, giúp điều chỉnh tốc độ chạy của nhân vật
+        // Lấy độ lớn của vector vận tốc hiện tại chia cho tốc độ tối đa 
+        // để có tỷ lệ phần trăm tốc độ (0 đến 1) 
+        // Dùng cái này để set parameter Speed trong Animator
+        float speedPercent = currentVelocity.magnitude / speed;
+        playerAnimation.SetMoveSpeed(speedPercent);
+
     }
 }
