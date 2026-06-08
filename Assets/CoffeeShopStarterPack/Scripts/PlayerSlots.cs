@@ -108,7 +108,7 @@ namespace PW
             //remove the UI image
             slotUIObjects[indexofOrder].sprite = null;
 
-            //Remove the slot, we just served.
+            //Remove the structSlot, we just served.
             slotItems[indexofOrder] = -1;
             
             return true;

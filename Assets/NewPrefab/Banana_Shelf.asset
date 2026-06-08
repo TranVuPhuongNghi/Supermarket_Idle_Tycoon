@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 507d47459c18fe544b94541ef8d1c894, type: 3}
+  m_Name: Banana_Shelf
+  m_EditorClassIdentifier: 
+  buildingType: 1
+  shelfPrefab: {fileID: 8313709499018117817, guid: d2c744fa84a20ed4ebbbd8ad058565cf, type: 3}
+  warehouseShelfPrefab: {fileID: 6437180122741748278, guid: 14e1e54a70bbaf441bc01ae1e357e90b, type: 3}

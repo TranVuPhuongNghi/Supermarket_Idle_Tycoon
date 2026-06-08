@@ -177,7 +177,7 @@ public class CustomerAI : MonoBehaviour
 
     IEnumerator Paying()
     {
-        while (!isSubscribed) // Lặp cho đến khi đăng ký slot thành công
+        while (!isSubscribed) // Lặp cho đến khi đăng ký structSlot thành công
         {
             currentCashier = CashierManager.instance.GetBestCashier(transform);
 

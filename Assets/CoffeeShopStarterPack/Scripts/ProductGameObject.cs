@@ -52,7 +52,7 @@ namespace PW
 
             float curTime = totalTimeGoingToSlot;
 
-            //slot is in the lower center of the camera.
+            //structSlot is in the lower center of the camera.
             //which means 0.5f on x axis and 0f on Y axis of viewport
             //we find the world position according to the camera viewport
             //We convert the Vector2 to Vector3 by adding camera pos in Z

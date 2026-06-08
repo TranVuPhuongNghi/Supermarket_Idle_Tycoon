@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45bde575eb9cfad49bf1f5f2af60f968, type: 3}
+  m_Name: Item_Banana
+  m_EditorClassIdentifier: 
+  itemName: Banana
+  itemPrefab: {fileID: 7544190075551041729, guid: 77dbbbacf0b4c474c997803d3a4a6363, type: 3}
+  itemIcon: {fileID: 0}
+  shelfRotation: {x: 0, y: 90, z: 0}
+  itemRotation: {x: 0, y: 0, z: 0}
+  visualParentPosition: {x: 0, y: 0, z: 0}
+  itemDefaultScale: 20
+  shelfInfoData: {fileID: 11400000, guid: c569e859b547e2e49a04ba35065fa379, type: 2}
