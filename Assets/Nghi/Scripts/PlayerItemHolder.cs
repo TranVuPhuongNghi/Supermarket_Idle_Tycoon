@@ -1,10 +1,11 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 // Tay của Player — vừa là Provider (cho đi), vừa là Receiver (nhận vào).
 // Không có loại hàng cố định, nhận được mọi thứ.
-public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider
+public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHolderAnimatable
 {
     [Header("Hold Settings")]
     [SerializeField] private Transform holdPoint; // Điểm giữ item
@@ -25,8 +26,12 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider
     public int MaxPerHold => maxPerHold;
     public Transform HoldPoint => holdPoint;
 
+    public event Action<bool> OnHoldingStateChanged;
+
     public bool IsEmpty => slotReservationSystem.IsEmpty;
     public bool IsFull => slotReservationSystem.IsFull;
+
+    public bool IsHoldingItems => !IsEmpty;
 
     public Transform RootTransform => holdPoint;
     private int MaxItemsPerLayer => rows * cols;
@@ -55,6 +60,8 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider
     {
         slotReservationSystem.CommitOfSystem(index, itemStack); // Biến null thành item thật
         OnItemArrived(itemStack, index); // Gọi cập nhật visual
+        // KHI HÀNG ĐÃ ĐÁP XUỐNG TAY: Kiểm tra để kích hoạt animation bưng đồ
+        NotifyHoldingStateChanged();
     }
 
     public bool TryReserveSlot(ItemData itemData, int amount, out List<int> reservedSlotIndices)
@@ -84,7 +91,7 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider
             spacingZ
             );
     }
-
+     
     public List<ItemStack> DetachSpecificItem(ItemData targetItemData, int amount)
     {
         // 1. Tách khỏi Logic
@@ -97,7 +104,10 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider
             {
                 holdingItemSlot[i] = null;
             }
-        }return result;
+        }
+        // KHI ĐÃ BỐC HÀNG RA KHỎI TAY ĐỂ BAY ĐI: Kiểm tra lại xem tay còn món nào không
+        NotifyHoldingStateChanged();
+        return result;
     }
 
     public BaseFlyDestination GetFlyDestination(int slotIndex, ItemData itemData)
@@ -105,6 +115,12 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider
         Vector3 localPos = GetStackSlotLocalPosition(slotIndex);
 
         return new FreeFlyDestination(holdPoint, localPos, customScaleForTheItemInHolder);
+    }
+
+    private void NotifyHoldingStateChanged()
+    {
+        // Bắn sự kiện ra ngoài, báo cho ai đang lắng nghe biết
+        OnHoldingStateChanged?.Invoke(IsHoldingItems);
     }
 }
 

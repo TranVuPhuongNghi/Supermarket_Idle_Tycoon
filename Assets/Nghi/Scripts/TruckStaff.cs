@@ -10,7 +10,7 @@ public class TruckStaff : MonoBehaviour
 
     [Header("Movements")]
     [SerializeField] private float moveSpeed = 2f;
-    // Start is called before the first frame update
+
     void Start()
     {
         // Cho xe đậu ở vị trí ban đầu khi bắt đầu
@@ -33,7 +33,7 @@ public class TruckStaff : MonoBehaviour
     public IEnumerator MoveToPosition(Vector3 target)
     {
         Vector3 start = transform.position; // Vị trí bắt đầu
-        // Khoảng cách từ vị trí bắt đầu đến vị trí mục tiêu
+
         float distance = Vector3.Distance(start, target); 
         float traveled = 0f; // Khoảng cách đã đi được
 

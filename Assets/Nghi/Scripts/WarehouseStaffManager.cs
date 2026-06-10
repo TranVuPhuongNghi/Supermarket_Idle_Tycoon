@@ -17,10 +17,11 @@ public class WarehouseStaffManager : MonoBehaviour
     [SerializeField] private TruckStaff truckStaff; // Tham chiếu đến TruckStaff
 
     [Header("Fill Settings")]
-    //[SerializeField] private int itemsPerFill = 5; // Số lượng item mỗi lần fill    
     [SerializeField] private float fillDelay = 0.15f; // Thời gian delay giữa các lần fill
 
     private bool isWorking = false; // Trạng thái làm việc của nhân viên kho    
+
+    public bool IsWorking => isWorking;
 
     private void Awake()
     {
@@ -37,16 +38,12 @@ public class WarehouseStaffManager : MonoBehaviour
 
     public void StartWorking()
     {
-        // Nếu Staff ĐANG TRONG TIẾN TRÌNH ĐI LÀM thì không kích hoạt thêm Coroutine mới!
-        // Vì trong lúc nó đang đi, nó tự động quét sạch các kệ xung quanh rồi.
         if (isWorking) return; 
 
         Debug.Log("StartWorking CALLED");
 
         StartCoroutine(WorkRoutine());
     }
-
-    //method kiểm tra thật sự cần refill
 
     private IEnumerator WorkRoutine()
     {
@@ -64,7 +61,6 @@ public class WarehouseStaffManager : MonoBehaviour
 
         yield return StartCoroutine(FillWhileMoving());
 
-        if (visualStaff != null) visualStaff.SetActive(false);
         if (truckStaff != null)
             yield return truckStaff.MoveToParking();
 
@@ -75,16 +71,14 @@ public class WarehouseStaffManager : MonoBehaviour
 
     private IEnumerator FillWhileMoving()
     {
-        // Bắt đầu di chuyển nhân viên kho theo đường đi đã định
         Coroutine moveCoroutine = StartCoroutine(warehouseStaff.MoveAlongPath());
         // chờ 1 frame cho IsMoving bật
         yield return null;
-        // Vòng lặp quét không hề bị nghẽn vì hàm TryFillSingleItem
-        // không dùng yield return!
+
         while (warehouseStaff.IsMoving)
         {
             List<IShelf_Refill> detectedShelves = shelfDetector.DetectWarehouseShelves();
-            // Có vòng lặp ở đây rồi
+
             foreach (var shelf in detectedShelves)
             {
                 TryFillSingleItemOnShelf(shelf);
@@ -123,7 +117,6 @@ public class WarehouseStaffManager : MonoBehaviour
                 return;
             }
 
-            // Bước 2: Lấy component ItemStack ra một cách đàng hoàng
             if (!spawnedObj.TryGetComponent<ItemStack>(out ItemStack item))
             {
                 Debug.LogError($"[StaffManager] Object spawn ra thiếu component ItemStack trên {spawnedObj.name}!");

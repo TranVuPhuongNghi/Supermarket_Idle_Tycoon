@@ -5,9 +5,7 @@ using UnityEngine;
 public class SuckingMoneyZone : MonoBehaviour
 {
     [SerializeField] private int moneyRequired; // Tồng tiền cần hút để xây quầy.
-    // Time giữa mỗi lần hút (1 giây hút 1 lần) 
     [SerializeField] private float suckInterval = 1f; // Số giây giữa mỗi lần hút tiền
-    // Mỗi lần hút bao nhiêu tiền
     [SerializeField] private int moneyAmountSuckedPerInterval; // Số tiền hút được mỗi lần
 
     [SerializeField] private ModelSpawner modelSpawner;
@@ -16,7 +14,6 @@ public class SuckingMoneyZone : MonoBehaviour
     private int moneySucked; // Số tiền đã đã hút được
     private bool isPlayerInZone; // Kiểm tra người chơi có trong vùng hút tiền hay không
 
-    // Reference tới component PlayerMoney của player (để trừ tiền trực tiếp)
     private PlayerMoney playerMoney;
 
 
@@ -31,11 +28,8 @@ public class SuckingMoneyZone : MonoBehaviour
 
         if (other.CompareTag("PLAYER"))
         {
-            //Debug.Log("Player ENTER zone: " + name);
             isPlayerInZone = true;
 
-            // Và lấy ở đây thì sẽ chắc chắn chỉ lấy đúng tiền của đối tượng Player
-            // khi người chơi đi vào vùng hút tiền
             playerMoney = other.GetComponent<PlayerMoney>();
             // Phòng trường hợp PlayerMoney không nằm trực tiếp trên object có tag "PLAYER"
             if (playerMoney == null)
@@ -65,19 +59,14 @@ public class SuckingMoneyZone : MonoBehaviour
 
     private void HandleSuckingMoney()
     {
-        // Kiểm tra điều kiện để hút tiền
-        // Nếu người chơi không trong vùng hoặc không có PlayerMoney thì dừng
         if (!isPlayerInZone)
         {
-            //Debug.Log("Không hút: player ra khỏi zone!"); 
             return;
         }
 
         // Còn lại nếu đủ điều kiện để hút tiền thì tiến hành hút
         timer += Time.deltaTime; // Bắt đầu chạy bộ đếm thời gian
 
-        // Nếu bộ đếm thời gian lớn hơn khoảng thời gian hút mỗi lần 
-        // Ví dụ mỗi 2 giây hút 1 lần thì khi timer > 2.0f sẽ tiến hành hút tiền
         if (timer > suckInterval)  
         {
             timer = 0f; // Reset bộ đếm thời gian
@@ -114,8 +103,6 @@ public class SuckingMoneyZone : MonoBehaviour
 
     private void Update()
     {
-        //if (!isPlayerInZone || playerMoney == null) return;
-
         HandleSuckingMoney();
     }
 }

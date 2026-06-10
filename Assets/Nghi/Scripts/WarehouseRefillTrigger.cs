@@ -9,8 +9,6 @@ public class WarehouseRefillTrigger : MonoBehaviour
     [SerializeField] private WarehouseStaffManager warehouseStaffManager; // Tham chiếu đến WarehouseStaffManager
     [SerializeField] private float cooldownTime = 5f; // Thời gian cooldown giữa các lần refill 
 
-    private float lastRefillTime = -999; // Thời gian lần refill cuối cùng
-
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -26,18 +24,11 @@ public class WarehouseRefillTrigger : MonoBehaviour
     // TriggerRefill này sẽ được gọi từ các kệ hàng WarehouseShelf khi các kệ hàng cần refill
     public void TriggerRefill()
     {
+        if (warehouseStaffManager == null) return;
+        
+        if(warehouseStaffManager.IsWorking) return;
 
-        if (Time.time - lastRefillTime < cooldownTime)
-        {
-            return; // Vẫn đang trong thời gian cooldown, không thực hiện refill
-        }
-
-        lastRefillTime = Time.time; // Cập nhật thời gian refill cuối cùng
-
-        if (warehouseStaffManager != null)
-        {
-            Debug.Log("TRIGGER REFILL!");
-            warehouseStaffManager.StartWorking();
-        }
+        Debug.Log("TRIGGER REFILL!");
+        warehouseStaffManager.StartWorking();
     }
 }

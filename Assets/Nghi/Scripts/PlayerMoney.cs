@@ -1,10 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-// Dùng để lưu trữ và quản lý số tiền của người chơi trong trò chơi.
-// Cung cấp các phương thức để chi tiêu và thêm tiền.
-// Cho phép kiểm tra xem người chơi có đủ tiền để chi tiêu hay không.
-// Có thể mở rộng thêm các tính năng như thu thập tiền thưởng, giao dịch, v.v.
 public class PlayerMoney : MonoBehaviour
 {
     [SerializeField] private int startMoney = 0;

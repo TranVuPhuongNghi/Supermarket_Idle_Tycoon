@@ -4,14 +4,11 @@ using UnityEngine;
 
 public class ModelSpawner : MonoBehaviour
 {
-    //[SerializeField] private GameObject prefabToSpawn;
-    //[SerializeField] private Transform spawnPoint;
     [SerializeField] private WarehouseManager warehouseManager;
 
     [Header("Custom Rotation")]
     [SerializeField] private Vector3 spawnRotation;
 
-    // Hàm này để sinh prefab dựa trên ShelfData và ItemData tại vị trí spawnPoint
     public void SpawnPrefab(ShelfData shelfData, ItemData itemData, Transform spawnPoint)
     {
         if (shelfData == null)
@@ -32,14 +29,8 @@ public class ModelSpawner : MonoBehaviour
             return;
         }
 
-        // Rotation cuối cùng sau khi áp dụng custom rotation
-        // Quaternion.Euler là chuyển từ Vector3 (góc xoay theo độ) sang Quaternion
-        // Quaternion là dạng biểu diễn xoay trong không gian 3D
-        // Nói chung Quaternion.Euler là để tạo góc xoay từ Vector3
         Quaternion finalRotation = Quaternion.Euler(spawnRotation);
 
-        // Sinh đối tượng từ prefab kệ ShopShelf tại vị trí spawnPoint với rotation đã tính
-        // Mỗi kệ Spawn ra sẽ được lưu vào biến spawnedObj
         GameObject spawnedObj = Instantiate(
             shelfData.shelfPrefab, 
             spawnPoint.position, 

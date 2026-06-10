@@ -6,7 +6,6 @@ using UnityEngine;
 public class WarehouseManager : MonoBehaviour
 {
     [Header("Slot Management")]
-    //[SerializeField] private WarehouseStaffManager staffManager;
     [SerializeField] private List<Transform> slotSpawnPointTransforms; // Danh sách các vị trí spawn kệ hàng trong kho
 
     private readonly List<IShelf_Refill> spawnedWarehouseShelves = new List<IShelf_Refill>();
@@ -70,12 +69,11 @@ public class WarehouseManager : MonoBehaviour
 
     public void RegisterRequestRefillEvent(IShelf_Refill shelf)
     {
-        // WarehouseShelfManager nghe Container la lên: "Số lượng vật phẩm của kệ này đang giảm
+        // WarehouseShelfManager nghe Container: "Số lượng vật phẩm của kệ này đang giảm
         // hơn phân nửa!" thì liền có hành động TriggerRefill
         shelf.OnShelfNeedRefill += HandleTriggerRefill;
     }
 
-    // Khi CÓ BẤT KỲ KỆ NÀO hú lên, hàm này sẽ bị kích hoạt ngay lập tức!
     public void HandleTriggerRefill(IShelf_Refill shelf)
     {
         if (shelf == null) return;

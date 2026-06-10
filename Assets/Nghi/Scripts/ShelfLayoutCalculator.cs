@@ -1,12 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-// Calculator tính toán vị trí sắp xếp items trên kệ theo hàng ngang
-// REUSABLE cho cả WarehouseShelf và ShopShelf
 
-//Y = rowIndex
-
-//X = indexInRow
 public class ShelfLayoutCalculator : MonoBehaviour
 {
     public static Vector3 CalculateItemPosition(
