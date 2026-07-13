@@ -5,8 +5,6 @@ using UnityEngine;
 
 public class WarehouseShelf : ShelfContainer
 {
-    public bool isEmpty => itemStorage.IsEmpty;
-
     protected override void Awake()
     {
         rule = new WarehouseShelfRule();

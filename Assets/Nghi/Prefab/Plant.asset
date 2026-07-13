@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 507d47459c18fe544b94541ef8d1c894, type: 3}
+  m_Name: Plant
+  m_EditorClassIdentifier: 
+  buildingType: 1
+  shelfPrefab: {fileID: 6437180122741748278, guid: 9b4552e4fbf9e1c40bbe7dda5cb72536, type: 3}
+  warehouseShelfPrefab: {fileID: 6437180122741748278, guid: 54b849e9323d54845b847bef85b9d13e, type: 3}
+  shelfRotation: {x: 0, y: -90, z: 0}
+  shelfInfoData: {fileID: 11400000, guid: 986673ce3f9bded40abd442888094bb7, type: 2}

@@ -1,48 +1,64 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class SuckingMoneyZone : MonoBehaviour
 {
-    [SerializeField] private int moneyRequired; // Tồng tiền cần hút để xây quầy.
-    [SerializeField] private float suckInterval = 1f; // Số giây giữa mỗi lần hút tiền
-    [SerializeField] private int moneyAmountSuckedPerInterval; // Số tiền hút được mỗi lần
+    [SerializeField] private int defaultMoneyRequired; // Tồng tiền cần hút để xây quầy.
+    [SerializeField] private ShelfData defaultShelfData;
 
-    [SerializeField] private ModelSpawner modelSpawner;
+
+    [SerializeField] private float suckInterval = 0.5f; // Số giây giữa mỗi lần hút tiền
+    [SerializeField] private int moneyAmountSuckedPerInterval; // Số tiền hút được mỗi lần
+    [SerializeField] private Transform spawnPoint;
+
+    // Injection 
+    private ModelSpawner modelSpawner;
+    private Action OnCompleteCallBack;
+    private int runtimeMoneyRequired;
+    private ShelfData runtimeShelfData;
 
     private float timer; // Đếm thời gian đứng trong vùng
     private int moneySucked; // Số tiền đã đã hút được
     private bool isPlayerInZone; // Kiểm tra người chơi có trong vùng hút tiền hay không
-
     private PlayerMoney playerMoney;
 
+    public void SetupZone(ModelConfig _modelConfig, ModelSpawner _modelSpawner, Action _onCompletedCallBack)
+    {
+        modelSpawner = _modelSpawner;
+        OnCompleteCallBack = _onCompletedCallBack;
 
-    [SerializeField] private ShelfData shelfData;
-    [SerializeField] private ItemData itemData;
-    [SerializeField] private Transform spawnPoint;
+        if (_modelConfig != null)
+        {
+            runtimeMoneyRequired = _modelConfig.moneyRequired > 0 ? 
+                _modelConfig.moneyRequired : defaultMoneyRequired;
+
+            runtimeShelfData = _modelConfig.shelfDataOverride != null ? 
+                _modelConfig.shelfDataOverride : defaultShelfData;
+        }
+        else
+        {
+            runtimeMoneyRequired = defaultMoneyRequired;
+            runtimeShelfData = defaultShelfData;
+        }
+    }
     private void OnTriggerEnter(Collider other)
     {
         Debug.Log("Trigger enter by: " + other.name);
         Debug.Log("Tag: " + other.tag);
-        Debug.Log("Has PlayerMoney: " + (other.GetComponent<PlayerMoney>() != null));
 
         if (other.CompareTag("PLAYER"))
         {
             isPlayerInZone = true;
 
-            playerMoney = other.GetComponent<PlayerMoney>();
-            // Phòng trường hợp PlayerMoney không nằm trực tiếp trên object có tag "PLAYER"
-            if (playerMoney == null)
+            if(other.TryGetComponent(out playerMoney) ||
+                other.transform.parent.TryGetComponent(out playerMoney))
             {
-                playerMoney = other.GetComponentInParent<PlayerMoney>();
-                if (playerMoney == null)
-                {
-                    playerMoney = other.GetComponentInChildren<PlayerMoney>();
-                }
+                isPlayerInZone = true;
+                // Reset bộ đếm thời gian khi người chơi mới vào vùng
+                timer = 0f;
             }
-
-            // Reset bộ đếm thời gian khi người chơi mới vào vùng
-            timer = 0f;
         }
     }
 
@@ -55,6 +71,12 @@ public class SuckingMoneyZone : MonoBehaviour
             isPlayerInZone = false;
             playerMoney = null;
         }
+    }
+
+    private void Update()
+    {
+        if (!isPlayerInZone || playerMoney == null) return; // Nếu player không đứng trong Zone, skip 
+        HandleSuckingMoney();
     }
 
     private void HandleSuckingMoney()
@@ -73,25 +95,17 @@ public class SuckingMoneyZone : MonoBehaviour
             Debug.Log("Bắt đầu hút tiền...");
 
             // Thử hút tiền từ người chơi
-            if (playerMoney.TrySpendMoney(moneyAmountSuckedPerInterval) == true)
+            if (playerMoney.TrySpendMoney(moneyAmountSuckedPerInterval))
             {
                 // Số tiền đã hút được tăng lên theo số tiền mỗi lần hút
                 moneySucked += moneyAmountSuckedPerInterval;
-                Debug.Log("Tổng tiền đã hút: " + moneySucked + "/" + moneyRequired);
+                Debug.Log("Tổng tiền đã hút: " + moneySucked + "/" + defaultMoneyRequired);
 
-                if (moneySucked >= moneyRequired)
+                if (moneySucked >= runtimeMoneyRequired)
                 {
                     Debug.Log("Đã hút đủ tiền để xây quầy!");
 
-                    if (modelSpawner == null)
-                    {
-                        Debug.LogError("Thiếu modelSpawner trong Inspector!");
-                        return;
-                    }
-
-                    modelSpawner.SpawnPrefab(shelfData, itemData, spawnPoint); // Gọi hàm sinh quầy từ ModelSpawner
-                    enabled = false; // Tắt script này đi sau khi đã xây quầy xong
-                    Destroy(gameObject); // Xóa vùng hút tiền đi
+                    BuildModel();
                 }
             }
             else
@@ -101,8 +115,19 @@ public class SuckingMoneyZone : MonoBehaviour
         }
     }
 
-    private void Update()
+    private void BuildModel()
     {
-        HandleSuckingMoney();
+        if (modelSpawner == null)
+        {
+            Debug.LogError("Thiếu modelSpawner trong Inspector!");
+            return;
+        }
+
+        modelSpawner.SpawnPrefab(runtimeShelfData, spawnPoint);
+
+        OnCompleteCallBack?.Invoke(); // Call cho GridSpawner biết là đã Spawn xong Prefab để SpawnNext 
+
+        enabled = false;
+        Destroy(gameObject);
     }
 }

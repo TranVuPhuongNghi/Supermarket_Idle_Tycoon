@@ -2,15 +2,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Unity.VisualScripting;
 using UnityEngine;
-using static UnityEditor.Progress;
+
 
 public class ItemVisualizer : MonoBehaviour
 {
     [Header("Visual Settings")]
-    //[SerializeField] private float rowHeight = 0.3f; // Chiều cao giữa các hàng
-    //[SerializeField] private float itemSpacing = 0.3f; // Khoảng cách giữa các item trên cùng hàng
     [SerializeField] private Transform visualParent; // Parent để chứa các item hiển thị
 
     private ShelfInfoData info;
@@ -20,7 +17,7 @@ public class ItemVisualizer : MonoBehaviour
     // Đây là cái "tủ hồ sơ" của cưng. Nó lưu trữ thông tin của tất cả các tầng kệ.
     private Dictionary<int, Transform> layerRootsDic = new Dictionary<int, Transform>();
     public int VisualCount => (visualSlot != null) ? 
-        visualSlot.Count(s => s.ItemData != null) : 0;                                     
+        visualSlot.Count(s => s != null && s.ItemData != null) : 0;                                     
 
     // Khởi tạo kích thước mảng hiển thị đồng bộ với sức chứa của kệ
     public void SetupLayoutInfo(ShelfInfoData _info, int totalCapacity)

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 256e2aa9ceffc734e968addede9c1cd1, type: 3}
+  m_Name: Info_Vegetable
+  m_EditorClassIdentifier: 
+  layerSpacingY: 0.84
+  configOfEachLevelList:
+  - itemData: {fileID: 11400000, guid: af206f469029fd2429211dfeaa570fba, type: 2}
+    capacity: 4
+    spacingX: 0.2
+    offsetY: 0.3
+    itemScale: 1
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}
+  - itemData: {fileID: 11400000, guid: f177e851676ad1c4a9374121fde3ef6f, type: 2}
+    capacity: 3
+    spacingX: 0.4
+    offsetY: 0.2
+    itemScale: 1.5
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}
+  - itemData: {fileID: 11400000, guid: c1664a55f5e851942b652af4b23f9d52, type: 2}
+    capacity: 5
+    spacingX: 0.2
+    offsetY: 0.1
+    itemScale: 1
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}
+  - itemData: {fileID: 11400000, guid: 1f3dfd2767398a04a8b9ccc9bf68fd44, type: 2}
+    capacity: 4
+    spacingX: 0.3
+    offsetY: 0
+    itemScale: 0.3
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}

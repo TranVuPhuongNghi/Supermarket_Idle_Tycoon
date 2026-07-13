@@ -8,7 +8,7 @@ public class ShelfDetector : MonoBehaviour
     [SerializeField] private float detectionRadius = 5f;
     [SerializeField] private LayerMask targetLayerMask;
 
-    public List<IShelf_Refill> DetectWarehouseShelves()
+    public List<IShelf_Refill> DetectWarehouseShelves(IActor actor)
     {
         // Khởi tạo danh sách để lưu các kệ được phát hiện
         List<IShelf_Refill> detectedWarehouseShelves = new List<IShelf_Refill>();
@@ -21,7 +21,9 @@ public class ShelfDetector : MonoBehaviour
         {
             IShelf_Refill shelf = col.GetComponent<IShelf_Refill>();
 
-            if (shelf != null && !shelf.IsFull)
+            if (shelf == null || shelf.IsFull) continue;
+
+            if (shelf.CanActorRefill(actor))
             {
                 // Thêm kệ vào danh sách các kệ được phát hiện
                 detectedWarehouseShelves.Add(shelf);

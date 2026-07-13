@@ -9,23 +9,11 @@ public class ModelSpawner : MonoBehaviour
     [Header("Custom Rotation")]
     [SerializeField] private Vector3 spawnRotation;
 
-    public void SpawnPrefab(ShelfData shelfData, ItemData itemData, Transform spawnPoint)
+    public void SpawnPrefab(ShelfData shelfData, Transform spawnPoint)
     {
-        if (shelfData == null)
+        if (shelfData == null || shelfData.shelfPrefab == null || spawnPoint == null)
         {
-            Debug.LogWarning("ShelfData is null.");
-            return;
-        }
-
-        if (itemData == null)
-        {
-            Debug.LogWarning("ItemData is null.");
-            return;
-        }
-
-        if (spawnPoint == null)
-        {
-            Debug.LogWarning("Spawn point is null.");
+            Debug.LogWarning("[ModelSpawner] Lỗi Data! ShelfData, Prefab hoặc SpawnPoint bị null.");
             return;
         }
 
@@ -36,23 +24,32 @@ public class ModelSpawner : MonoBehaviour
             spawnPoint.position, 
             finalRotation);
 
+        if (spawnedObj.TryGetComponent(out IShelf_Refill shopShelf))
+        {
+            shopShelf.SetShelfLayoutInfo(shelfData.shelfInfoData);
+
+            shopShelf.ApplyRotation(shelfData.shelfRotation);
+        }
+
         Debug.Log($"Spawned {shelfData.shelfPrefab.name} at {spawnPoint.position}!");
 
         // Kiểm tra trong kệ vừa sinh ra có component Building không
         // Building là để xác định loại kệ, xem nó có phải kệ Shelf không hay nó là Cashier
-        Building building = spawnedObj.GetComponent<Building>();
 
-        if (building!=null && building.ShelfData.buildingType == BuildingType.Shelf)
+        if (spawnedObj.TryGetComponent(out Building building)
+            && building.ShelfData.buildingType == BuildingType.Shelf
+            && warehouseManager != null
+            && building.ShelfData != null)
         {
-            // Nếu đúng là kệ Shelf thì gọi hàm SpawnWarehouseShelf từ WarehouseManager
-            warehouseManager.SpawnWarehouseShelf(
-                building.ShelfData.warehouseShelfPrefab, 
-                itemData
-                );
+            // Nếu đúng là kệ Shelf thì gọi hàm HandleSpawnWarehouseShelf từ WarehouseManager
+            warehouseManager.HandleSpawnWarehouseShelf(building.ShelfData);
+        }
+        else
+        {
+            Debug.LogWarning("[ModelSpawner] Spawner thiếu WarehouseManager!");
         }
 
-        BouncingModel bouncingModel = spawnedObj.GetComponent<BouncingModel>();
-        if (bouncingModel != null)
+        if (spawnedObj.TryGetComponent(out BouncingModel bouncingModel))
         {
             bouncingModel.HandleBounce();
         }

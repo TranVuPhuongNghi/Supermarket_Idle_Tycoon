@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 256e2aa9ceffc734e968addede9c1cd1, type: 3}
+  m_Name: Info_Plant
+  m_EditorClassIdentifier: 
+  layerSpacingY: 0.84
+  configOfEachLevelList:
+  - itemData: {fileID: 11400000, guid: dbb2c4cfe8b834843bba72de9ef26517, type: 2}
+    capacity: 3
+    spacingX: 0.4
+    offsetY: 0.3
+    itemScale: 1.8
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}
+  - itemData: {fileID: 11400000, guid: 8650133a07d313346b9f047c1b94d500, type: 2}
+    capacity: 5
+    spacingX: 0.2
+    offsetY: 0.2
+    itemScale: 2
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}
+  - itemData: {fileID: 11400000, guid: ebd0be163d7aae04bb0a80905c1197d8, type: 2}
+    capacity: 4
+    spacingX: 0.3
+    offsetY: 0.1
+    itemScale: 1.8
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}
+  - itemData: {fileID: 11400000, guid: 9890e0c8b123eb54c976a524ffe7fa17, type: 2}
+    capacity: 5
+    spacingX: 0.3
+    offsetY: 0
+    itemScale: 1
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}

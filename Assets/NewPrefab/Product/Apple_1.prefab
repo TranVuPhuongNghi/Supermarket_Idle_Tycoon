@@ -11,8 +11,6 @@ GameObject:
   - component: {fileID: 7887080235350814309}
   - component: {fileID: 8208061975060814145}
   - component: {fileID: 330109277475273618}
-  - component: {fileID: 4673851731571897879}
-  - component: {fileID: -3423765566863323023}
   m_Layer: 0
   m_Name: Apple_1
   m_TagString: Untagged
@@ -85,34 +83,3 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &4673851731571897879
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2151169532183362527}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f240fa53c3b09314cb4de34d9cc87a17, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  flyDuration: 0.8
-  parabolHeight: 2
-  rotationSpeed: 720
---- !u!114 &-3423765566863323023
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2151169532183362527}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 50a8368a09c9d414db3949489b120fd5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  flyDuration: 0.8
-  parabolHeight: 2
-  rotationSpeed: 720
-  itemData: {fileID: 11400000, guid: 239dc42a7f8b2b549b97340fe4209b5f, type: 2}

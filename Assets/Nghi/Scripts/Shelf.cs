@@ -9,6 +9,13 @@ public class Shelf : ShelfContainer
     {
         rule = new ShopShelfRule();
         base.Awake();
+
+        ShopShelfRegistry.Register(this);
+    }
+
+    private void OnDestroy()
+    {
+        ShopShelfRegistry.Unregister(this);
     }
 
     protected override int GetCapacity()

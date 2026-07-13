@@ -1,26 +1,50 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
-
+// ItemData của từng layer lấy từ ShelfInfoData.configOfEachLevelList[i].itemData
+// ItemData property (interface) trả về null → shelf này nhận nhiều loại
 public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
 {
     [Header("Components")]
+    // ItemStorage vẫn dùng nhưng chỉ track TỔNG SỐ LƯỢNG để trigger NeedRefill event
+    // ItemStorage cũ chỉ track 1 loại → giờ dùng Dictionary<ItemData, int> 
+    // để track từng loại riêng, tổng hợp lại cho IsFull/IsEmpty/NeedRefill
     [SerializeField] protected ItemStorage itemStorage;
     [SerializeField] protected ItemVisualizer itemVisualizer;
+
     [Header("Data Settings")]
     [SerializeField] protected ShelfInfoData info;
-    [SerializeField] protected ItemData itemData;
+    protected ItemData itemData;
 
     protected IShelfRule rule;
-    protected SlotReservationSystem slotReservationSystem;
+    protected SlotReservationSystem slotReservationSystem; // Chi tiết từng loại track = SlotReservationSystem
+
+    // Array which contains index of slots belong to a layer
+    // Layer 1 (Apple) have slot from 0 -> 4, Layer 2 (Orange) have slot 5 -> 9
+    private struct LayerSlotRange 
+    {
+        public int StartIndex;
+        public int EndIndex;
+        public ItemData ItemData;
+
+        public bool Contain(int slotIndex) => slotIndex >= StartIndex && slotIndex <= EndIndex;
+    }
+
+    // Help item of each types fly into correct slot, not invade other slots.
+    private LayerSlotRange[] layerSlotRangeArray; 
 
     public ItemStorage ItemStorage => itemStorage;
     public ItemVisualizer ItemVisualizer => itemVisualizer;
 
+    // Multi-item shelf → trả về null (không giới hạn 1 loại).
     public ItemData ItemData => itemData;
 
+    public ShelfInfoData Info => info;
+
     public bool IsEmpty => itemStorage.IsEmpty;
+    // IsFull = storage đầy HOẶC không còn slot Empty nào
     public bool IsFull => itemStorage.IsFull || slotReservationSystem.IsFull;
 
     public Transform RootTransform => transform;
@@ -36,6 +60,7 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
 
     public int GetTotalCapacityFromInfoConfig()
     {
+        if (info == null) return 0;
         int totalCapacity = 0;
 
         foreach (var c in info.configOfEachLevelList)
@@ -45,27 +70,19 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
         return totalCapacity;
     }
 
-    public void SetItemData(ItemData data)
-    {
-        if (data == null)
-        {
-            Debug.LogError("❌ ItemData null");
-            return;
-        }
-
-        itemData = data; // Gán dữ liệu ItemStack cho kệ
-        itemStorage.SetItemData(data); // Gán dữ liệu ItemStack cho ItemStorage
-    }
-
     public void SetShelfLayoutInfo(ShelfInfoData _info)
     {
-        if (info == null)
+        if (_info == null)
         {
             Debug.LogError($"❌ ShelfLayoutData is NULL on {gameObject.name}");
             return;
         }
+
         info = _info;
-        itemVisualizer.SetupLayoutInfo(info, GetTotalCapacityFromInfoConfig());
+        int capacity = GetTotalCapacityFromInfoConfig();
+        itemVisualizer.SetupLayoutInfo(info, capacity);
+        BuildLayerRangeCache();
+        itemStorage.SetMaxAmount(capacity);
     }
 
     public void ApplyRotation(Vector3 rot) => 
@@ -91,7 +108,9 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
         // Khởi tạo mảng cố định cho Visualizer
         itemVisualizer.SetupLayoutInfo(info, totalCapacity);
         itemStorage.SetMaxAmount(totalCapacity);
-        itemStorage.SetItemData(itemData);
+
+        // Xây cache layer range từ info hiện tại
+        BuildLayerRangeCache();
 
         itemStorage.OnStorageItemAmountChanged += HandleAmountBelowHalf;
         Debug.Log($"Shelf {name}'s capacity: {totalCapacity} - item storage: {itemStorage.MaxItems}");
@@ -133,14 +152,42 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
         return true;
     }
 
+    public bool CanActorTake(IActor actor)
+    {
+        if (rule == null) return false;
+        return rule.CanTake(actor);
+    }
+
+    public bool CanActorRefill(IActor actor)
+    {
+        if(rule == null) return false;
+        return rule.CanRefill(actor);
+    }
+
+    // Tách item theo đúng loại, tìm đúng layer range để detach.
+    // Đảm bảo không bao giờ lấy nhầm Apple từ layer Banana.
     public List<ItemStack> DetachSpecificItem(ItemData targetItemData, int amount)
     {
-        // 1. Logic: lấy index và ItemStack từ SlotReservationSystem
-        List<ItemStack> detachedReservedItems = slotReservationSystem.DetachSpecificType(targetItemData, amount);
+        if (targetItemData == null) return new List<ItemStack>();
+
+        LayerSlotRange? matchedRange = FindRangeForItem(targetItemData);
+
+        if (matchedRange == null)
+        {
+            Debug.LogWarning($"[ShelfContainer] {gameObject.name} không tìm được layer cho {targetItemData.itemName}!");
+            return new List<ItemStack>();
+        }
+
+        var range = matchedRange.Value;
+
+        // 1. Logic: detach trong đúng range của layer đó
+        List<ItemStack> detachedReservedItems =
+            slotReservationSystem.DetachSpecificItemInRange(targetItemData, amount, range.StartIndex, range.EndIndex);
+        
         if (detachedReservedItems.Count == 0) return detachedReservedItems;
 
         // 2. Trừ số lượng thật trong kho dữ liệu
-        itemStorage.Remove(amount);
+        itemStorage.Remove(detachedReservedItems.Count);
 
         // 3. Visual: tách đúng những item mà logic đã xác định
         //    Tìm index của chúng trong visualSlot rồi tách
@@ -150,17 +197,30 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
         return (visualItem.Count > 0) ? visualItem : detachedReservedItems;
     }
 
+    // Đặt chỗ slot cho đúng layer chứa itemData.
+    // VD: Reserve slot cho Apple → tìm layer nào có itemData = Apple
+    // → reserve trong range đó.
     public bool TryReserveSlot(ItemData targetItemData, int amount, out List<int> reservedSlotIndices)
     {
         reservedSlotIndices = new List<int>();
-        // Nếu kệ đã quy định loại hàng (Mâm nào thức nấy), mà hàng đem đến lại sai loại
-        // -> Từ chối!
-        if (itemData != null && targetItemData != itemData) { return false; }
+        
+        if(targetItemData == null || layerSlotRangeArray == null) return false;
+        // Tìm layer phù hợp với loại item này
+        LayerSlotRange? matchedLayer = FindRangeForItem(targetItemData);
+
+        if (matchedLayer == null)
+        {
+            Debug.LogWarning($"[ShelfContainer] {gameObject.name} không có layer nào chứa {targetItemData.itemName}!");
+            return false;
+        }
+
+        var range = matchedLayer.Value; // Lấy Range matched
 
         // Sau đó duyệt qua số lượng cần đặt chỗ 
         for (int i = 0; i < amount; i++)
         {
-            if (slotReservationSystem.ReserveSlotOfSystem(out int index))
+            if (slotReservationSystem.ReserveSlotInRange
+                (range.StartIndex, range.EndIndex, out int index))
             {
                 reservedSlotIndices.Add(index);
             }
@@ -196,16 +256,78 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
         slotReservationSystem.CancelReservation(reservedIndices);
     }
 
-    //public bool CanReceiveValidItem(ItemData targetItemData)
-    //{
-    //    if (targetItemData != null && targetItemData != targetItemData) return false;
-    //    return true;
-    //}
+    // Trả về true nếu ít nhất 1 layer trong shelf này chứa itemData đó
+    // VÀ layer đó còn chỗ trống.
+    public bool AcceptItemTypeOrNot(ItemData itemData)
+    {
+        if (itemData == null) return false;
+        if(layerSlotRangeArray == null) return false;
 
-    //public int GetRemainingSlotSpaceForASpecificItem(ItemData targetItem)
-    //{
-    //    if (targetItemData != null && targetItem != targetItemData) return 0;
+        foreach(var range in layerSlotRangeArray)
+        {
+            if (range.ItemData == itemData && 
+                slotReservationSystem.HasAvailableSlotInRange
+                (range.StartIndex, range.EndIndex))
+            {
+                return true;
+            }
+        }return false;
+    }
 
-    //    return slotReservationSystem.AvailableSlots;
-    //}
+    // Trả về tất cả loại item data shelf này có thể chứa
+    // (từ config của các layer).
+    public HashSet<ItemData> GetAcceptedItemTypes()
+    {
+        if(info == null) return new HashSet<ItemData>();
+
+        return new HashSet<ItemData>(
+            info.configOfEachLevelList
+            .Where(c => c.itemData != null)
+            .Select(c => c.itemData)
+            );
+    }
+
+    // Tính và cache [startIndex, endIndex) cho từng layer.
+    // Gọi lại mỗi khi ShelfInfoData thay đổi.
+    private void BuildLayerRangeCache()
+    {
+        if (info == null)
+        {
+            layerSlotRangeArray = Array.Empty<LayerSlotRange>();
+            return;
+        }
+
+        layerSlotRangeArray = new LayerSlotRange
+            [info.configOfEachLevelList.Count];
+
+        int collected = 0;
+        // Duyệt qua số lượng các config hàng kệ 
+        for(int i = 0; i < info.configOfEachLevelList.Count; i++)
+        {
+            var config = info.configOfEachLevelList[i]; // Lấy config
+            // Khởi tạo giá trị của Slot thứ i 
+            layerSlotRangeArray[i] = new LayerSlotRange
+            {
+                StartIndex = collected, 
+                EndIndex = collected + config.capacity,
+                ItemData = config.itemData
+            };
+            collected += config.capacity; // Cộng dồn capacity của tầng
+        }
+    }
+
+    // Tìm LayerSlotRange đầu tiên có ItemData khớp với targetItemData.
+    // Trả về null nếu không có layer nào phù hợp.
+    private LayerSlotRange? FindRangeForItem(ItemData targetItemData)
+    {
+        if(layerSlotRangeArray==null) return null;
+
+        foreach(var range in layerSlotRangeArray)
+        {
+            if (range.ItemData == targetItemData)
+            {
+                return range;
+            }
+        }return null;
+    }
 }

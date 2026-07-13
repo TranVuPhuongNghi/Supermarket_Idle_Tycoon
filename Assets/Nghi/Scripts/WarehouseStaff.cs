@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-public class WarehouseStaff : MonoBehaviour
+public class WarehouseStaff : MonoBehaviour, IActor
 {
     [Header("Path")]
     [SerializeField] private Transform[] pathPoints; // Các điểm trên đường đi của nhân viên kho
@@ -19,6 +19,8 @@ public class WarehouseStaff : MonoBehaviour
 
     [Header("References")]
     [SerializeField] private StaffAnimation staffAnimation;
+
+    public ActorType ActorType => ActorType.WarehouseStaff;
 
     private void Start()
     {

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 256e2aa9ceffc734e968addede9c1cd1, type: 3}
+  m_Name: Info_RoundFruit
+  m_EditorClassIdentifier: 
+  layerSpacingY: 0.84
+  configOfEachLevelList:
+  - itemData: {fileID: 11400000, guid: fe9d32749da4996458f9a741804067d9, type: 2}
+    capacity: 5
+    spacingX: 0.2
+    offsetY: 0.3
+    itemScale: 1.5
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}
+  - itemData: {fileID: 11400000, guid: 16ed7e1b356c16c4eb592a6f4f4f5639, type: 2}
+    capacity: 3
+    spacingX: 0.3
+    offsetY: 0.2
+    itemScale: 1
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}
+  - itemData: {fileID: 11400000, guid: ff6e50d91d5dc9247aca0344d71b0816, type: 2}
+    capacity: 4
+    spacingX: 0.5
+    offsetY: 0.1
+    itemScale: 1.5
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}
+  - itemData: {fileID: 11400000, guid: 0451629a6f8818a4a996c7e5ce2faf5b, type: 2}
+    capacity: 5
+    spacingX: 0.2
+    offsetY: 0
+    itemScale: 1.5
+    overridable: 0
+    rootOverride: {x: 0, y: 0, z: 0}

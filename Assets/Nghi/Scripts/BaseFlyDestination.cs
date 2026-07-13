@@ -6,7 +6,7 @@ public abstract class BaseFlyDestination
 {
     public Transform Parent { get; protected set; }
     public Vector3 LocalPosition { get; protected set; }
-
+     
     public BaseFlyDestination(Transform _parent, Vector3 _localPos)
     {
         Parent = _parent;

@@ -17,15 +17,18 @@ public class WarehouseStaffManager : MonoBehaviour
     [SerializeField] private TruckStaff truckStaff; // Tham chiếu đến TruckStaff
 
     [Header("Fill Settings")]
-    [SerializeField] private float fillDelay = 0.15f; // Thời gian delay giữa các lần fill
+    [SerializeField] private float delayPerInteraction = 0.15f; // Thời gian delay giữa các lần fill
+    [SerializeField] private int itemPerInteraction = 1;
 
     private bool isWorking = false; // Trạng thái làm việc của nhân viên kho    
-
+    
     public bool IsWorking => isWorking;
+
+    private WaitForSeconds waitForFillDelay;
 
     private void Awake()
     {
-        if(warehouseStaff != null && shelfDetector == null)
+        if (warehouseStaff != null && shelfDetector == null)
         {
             shelfDetector = warehouseStaff.GetComponent<ShelfDetector>();
         }
@@ -34,6 +37,8 @@ public class WarehouseStaffManager : MonoBehaviour
         {
             Debug.LogWarning("ShelfDetector NOT FOUND on WarehouseStaff");
         }
+
+        waitForFillDelay = new WaitForSeconds(delayPerInteraction);
     }
 
     public void StartWorking()
@@ -50,6 +55,7 @@ public class WarehouseStaffManager : MonoBehaviour
         isWorking = true;
 
         Debug.Log("[StaffManager] Phát hiện có kệ dưới 50%, xuất xe ngay!");
+
         if (truckStaff != null)
         {
             yield return truckStaff.MoveToDoor();
@@ -72,79 +78,97 @@ public class WarehouseStaffManager : MonoBehaviour
     private IEnumerator FillWhileMoving()
     {
         Coroutine moveCoroutine = StartCoroutine(warehouseStaff.MoveAlongPath());
-        // chờ 1 frame cho IsMoving bật
-        yield return null;
+        yield return null;  // chờ 1 frame cho IsMoving bật
 
         while (warehouseStaff.IsMoving)
         {
-            List<IShelf_Refill> detectedShelves = shelfDetector.DetectWarehouseShelves();
+            List<IShelf_Refill> detectedShelves = shelfDetector.DetectWarehouseShelves(warehouseStaff);
 
             foreach (var shelf in detectedShelves)
             {
-                TryFillSingleItemOnShelf(shelf);
+                //if (!shelf.CanActorRefill(warehouseStaff)) continue;
+                yield return StartCoroutine(TryFillSingleItemOnShelf(shelf));
             }
 
-            yield return new WaitForSeconds(fillDelay);
+            yield return waitForFillDelay;
         }
 
         yield return moveCoroutine;
     }
 
-    private void TryFillSingleItemOnShelf(IShelf_Refill shelf)
+    // Refill 1 kệ Warehouse bằng cách duyệt từng layer config.
+    // Mỗi layer có ItemData riêng → spawn đúng prefab, reserve đúng slot.
+    private IEnumerator TryFillSingleItemOnShelf(IShelf_Refill shelf)
     {
         // null hoặc đã đầy (bao gồm cả slot đã Reserved) thì bỏ qua
-        if (shelf == null || shelf.IsFull) return;
+        if (shelf == null || shelf.IsFull) yield break;
 
-        ItemData requiredItemData = shelf.ItemData;
+        ShelfContainer shelfContainer = shelf as ShelfContainer;
+        if (shelfContainer == null) yield break;
 
-        if(requiredItemData == null || requiredItemData.itemPrefab == null)
+        ShelfInfoData shelfInfo = shelfContainer.Info; // Lấy Info ra để duyệt Config List trong Info 
+        if (shelfInfo == null) yield break;
+
+        foreach(var config in shelfInfo.configOfEachLevelList)
         {
-            Debug.LogWarning($"Kệ {shelf.RootTransform.name} chưa được gán ItemData nên không biết fill gì!");
+            if(config.itemData == null) continue;
+            // Thử đặt 1 chỗ để fill, nếu đặt không được thì Layer này đầy rồi, qua layer tiếp theo 
+            if (!shelf.TryReserveSlot(config.itemData, 1, out List<int> reservedIndices)) continue;
+
+            SpawnAndFlyToSlot(shelf, shelfContainer, config, reservedIndices[0]);
+            yield return waitForFillDelay;
+        }
+    }
+
+    private void SpawnAndFlyToSlot(IShelf_Refill shelf, ShelfContainer container,
+        ShelfLevelConfig config, int slotIndex)
+    {
+        // Muốn Spawn ra thì phải lấy Prefab từ ItemData trong Config 
+        ItemData itemData = config.itemData;
+
+        if (itemData.itemPrefab == null)
+        {
+            Debug.LogWarning($"[StaffManager] Layer itemData '{itemData.itemName}' thiếu itemPrefab!");
+            container.CancelReservation(new List<int> { slotIndex }); // ??????????????
             return;
         }
-        // Đặt chỗ trước — nếu không còn chỗ nào (kể cả Reserved) thì dừng
-        if (shelf.TryReserveSlot(requiredItemData, 1, out List<int> reservedSlotIndices))
+        // Spawn Instantiate ItemPrefab ra  
+        GameObject spawnObj = objectSpawner.SpawnFlyingGameObject(itemData.itemPrefab);
+
+        if (spawnObj == null)
         {
-            int capturedSlotIndex = reservedSlotIndices[0];
-            IShelf_Refill capturedShelf = shelf;
-
-            GameObject spawnedObj = objectSpawner.SpawnFlying(requiredItemData.itemPrefab);
-
-            if (spawnedObj == null)
-            {
-                Debug.LogError("[StaffManager] Không thể spawn flying object!");
-                if (capturedShelf is ShelfContainer sc) sc.CancelReservation(reservedSlotIndices);
-                return;
-            }
-
-            if (!spawnedObj.TryGetComponent<ItemStack>(out ItemStack item))
-            {
-                Debug.LogError($"[StaffManager] Object spawn ra thiếu component ItemStack trên {spawnedObj.name}!");
-                if (capturedShelf is ShelfContainer sc) sc.CancelReservation(reservedSlotIndices);
-                return;
-            }
-
-            BaseFlyDestination destination =
-                    shelf.GetFlyDestination(capturedSlotIndex, requiredItemData);
-
-            if (destination == null)
-            {
-                Debug.LogError($"[StaffManager] Không lấy được destination slot {capturedSlotIndex}!");
-                if (capturedShelf is ShelfContainer sc)
-                    sc.CancelReservation(reservedSlotIndices);
-                return;
-            }
-
-            ItemStack capturedItem = item;
-
-            Action<ItemStack> onItemArrived = arrivedItem =>
-            {
-                shelf.CommitItem(capturedSlotIndex, capturedItem);
-            };
-
-            var handler = new ItemArrivalHandler<ItemStack>(destination, onItemArrived);
-
-            capturedItem.FlyTo(destination, handler);
+            Debug.LogError("[StaffManager] SpawnFlying trả về null!");
+            container.CancelReservation(new List<int> { slotIndex });
+            return;
         }
+
+        if(!spawnObj.TryGetComponent<ItemStack>(out ItemStack itemStack))
+        {
+            Debug.LogError($"[StaffManager] Object spawn thiếu ItemStack component!");
+            container.CancelReservation(new List<int> { slotIndex });
+            return;
+        }
+
+        // Nếu SpawnObj là ItemStack thì tính Destination 
+        BaseFlyDestination destination = container.GetFlyDestination(slotIndex, itemData);
+        if (destination == null)
+        {
+            Debug.LogError($"[StaffManager] Không lấy được destination slot {slotIndex}!");
+            container.CancelReservation(new List<int> { slotIndex });
+            return;
+        }
+
+        // Lưu Captured 
+        int capturedSlot = slotIndex;
+        ItemStack capturedItem = itemStack;
+        IShelf_Refill capturedShelf = shelf;
+        // Commit khi Item tới nơi 
+        Action<ItemStack> OnItemArrived = item =>
+        {
+            capturedShelf.CommitItem(capturedSlot, capturedItem);
+        };
+        // Tạo handler 
+        var handler = new ItemArrivalHandler<ItemStack>(destination, OnItemArrived);
+        itemStack.FlyTo(destination, handler);
     }
 }

@@ -10,4 +10,7 @@ public class ShelfData : ScriptableObject
     public GameObject shelfPrefab;
     [Header("Warehouse")]
     public GameObject warehouseShelfPrefab;
-}
+    [Header("Layout & Items Info")]
+    public Vector3 shelfRotation;           // Xoay kệ hướng nào là do Kệ quyết định
+    public ShelfInfoData shelfInfoData;     // Các tầng và item nằm trong từng tầng
+} 

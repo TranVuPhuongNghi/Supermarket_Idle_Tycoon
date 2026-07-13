@@ -2,17 +2,24 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-
+[RequireComponent(typeof(GridSpawner))]
 public class WarehouseManager : MonoBehaviour
 {
-    [Header("Slot Management")]
-    [SerializeField] private List<Transform> slotSpawnPointTransforms; // Danh sách các vị trí spawn kệ hàng trong kho
+    private GridSpawner gridSpawner; // Chứa tham chiếu đến GridSpawner cùng GameObject
 
     private readonly List<IShelf_Refill> spawnedWarehouseShelves = new List<IShelf_Refill>();
 
     private int currentIndex = 0; // Chỉ số kệ hiện tại để sinh 
 
-    public IShelf_Refill SpawnWarehouseShelf(GameObject prefab, ItemData itemData)
+    private void Awake()
+    {
+        gridSpawner = GetComponent<GridSpawner>(); // // Lấy GridSpawner đã được Add ở Inspector ra
+    }
+
+    // itemData ở đây dùng để lấy shelfInfoData và shelfRotation.
+    // Actual item data của từng layer nằm trong shelfInfoData.configOfEachLevelList.
+    public IShelf_Refill SpawnWarehouseShelf
+        (GameObject prefab, ShelfInfoData info, Vector3 shelfRotation)
     {
         if (prefab == null)
         {
@@ -21,50 +28,60 @@ public class WarehouseManager : MonoBehaviour
         }
 
         // Kiểm tra nếu đã đạt đến giới hạn kệ trong kho
-        if (currentIndex >= slotSpawnPointTransforms.Count)
+        if (currentIndex >= gridSpawner.MaxCapacity)
         {
             Debug.LogWarning("Warehouse is full!");
             return null;
         }
 
-        Transform slotSpawnPoint = slotSpawnPointTransforms[currentIndex];
+        Vector3 spawnPos = gridSpawner.GetGridPosition(currentIndex);
+
+        // Sinh kệ kế thừa hoàn toàn vị trí và GÓC XOAY
+        GameObject spawnedObj = Instantiate(prefab,
+            spawnPos,
+            Quaternion.identity,
+            transform);// Gắn vào làm con của WarehouseManager 
+
         currentIndex++; // Tăng chỉ số để lần sau sinh vào kệ tiếp theo
 
-        // Sinh kệ tại vị trí slotSpawnPoint với rotation mặc định (Quaternion.identity)
-        GameObject spawnedObj = Instantiate(prefab,
-            slotSpawnPoint.position,
-            Quaternion.identity,
-            slotSpawnPoint);// Gắn vào làm con của slotSpawnPoint
-
-        IShelf_Refill slot = spawnedObj.GetComponent<IShelf_Refill>();
-
         // Nếu có xuất hiện kệ WarehouseShelf 
-        if (slot != null)
+        if (spawnedObj.TryGetComponent(out IShelf_Refill shelf))
         {
-            slot.SetItemData(itemData);
-            slot.SetShelfLayoutInfo(itemData.shelfInfoData);
-            // Áp dụng shelfRotation từ itemData để xoay kệ đúng hướng
-            slot.ApplyRotation(itemData.shelfRotation);
+            // Set layout info trước để build cache cho các tầng hàng
+            shelf.SetShelfLayoutInfo(info);
+            // Áp dụng góc xoay đặc thù của loại kệ đó(Xoay tương đối hoặc xoay nội bộ)
+            shelf.ApplyRotation(shelfRotation);
 
             // Thêm đối tượng kệ vừa sinh vào danh sách các kệ warehouseShelves đã sinh
-            spawnedWarehouseShelves.Add(slot); // Lưu lại đối tượng đã sinh vào list để quản lý 
+            spawnedWarehouseShelves.Add(shelf); // Lưu lại đối tượng đã sinh vào list để quản lý 
             Debug.Log($"🗄️ Spawned WarehouseShelf at slot {currentIndex - 1}");
-            Debug.Log($"Spawn shelf with item: {itemData.itemName}");
 
             // Đăng ký sự kiện ngay sau khi Spawn 
-            RegisterRequestRefillEvent(slot);
+            RegisterRequestRefillEvent(shelf);
             // Vừa sinh ra nếu kệ trống trải (< 50%)
             // thì cũng tự động kích hoạt gọi Staff luôn
-            slot.RequestRefill();
+            shelf.RequestRefill();
         }
 
-        BouncingModel bouncingModel = spawnedObj.GetComponent<BouncingModel>();
-        if (bouncingModel != null)
+        if (spawnedObj.TryGetComponent(out BouncingModel bouncingModel))
         {
             bouncingModel.HandleBounce();
         }
 
-        return slot;
+        return shelf;
+    }
+
+    // Hàm Overload nhận trực tiếp ScriptableObject ShelfData nhằm tối ưu hóa việc gọi code và dọn rác
+    public IShelf_Refill HandleSpawnWarehouseShelf(ShelfData shelfData)
+    {
+        if (shelfData == null)
+        {
+            Debug.LogError("[WarehouseManager] ShelfData is null!");
+            return null;
+        }
+
+        return SpawnWarehouseShelf
+            (shelfData.warehouseShelfPrefab, shelfData.shelfInfoData, shelfData.shelfRotation);
     }
 
     public void RegisterRequestRefillEvent(IShelf_Refill shelf)
@@ -76,7 +93,7 @@ public class WarehouseManager : MonoBehaviour
 
     public void HandleTriggerRefill(IShelf_Refill shelf)
     {
-        if (shelf == null) return;
+        if (shelf == null || !shelf.NeedRefill) return;
         
         if (shelf.NeedRefill)
         {

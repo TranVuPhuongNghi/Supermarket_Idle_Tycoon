@@ -49,7 +49,7 @@ public class ObjectSpawner : MonoBehaviour
 
     // Spawn 1 object để bay (cho Items bay từ Staff)
     // Tức là trước khi bay thì object sẽ được spawn sẵn ở điểm ban đầu trước rồi mới từ điểm đó bay đi
-    public GameObject SpawnFlying(GameObject prefab)
+    public GameObject SpawnFlyingGameObject(GameObject prefab)
     {
         return Instantiate(prefab, spawnPoint.position, Quaternion.identity);
     }

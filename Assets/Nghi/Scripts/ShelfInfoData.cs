@@ -3,7 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(menuName = "Game/Shelf Layout Data")]
+[CreateAssetMenu(menuName = "Game/Shelf Info Data")]
+[System.Serializable]
 public class ShelfInfoData : ScriptableObject
 {
     public int shelfLevel => configOfEachLevelList.Count;        // SỐ HÀNG KỆ (Y)
@@ -19,9 +20,9 @@ public class ShelfInfoData : ScriptableObject
         get
         {
             int total = 0;
-            foreach(var confid in configOfEachLevelList)
+            foreach(var config in configOfEachLevelList)
             {
-                total += 1;
+                total += config.capacity;
             }
             return total;
         }
