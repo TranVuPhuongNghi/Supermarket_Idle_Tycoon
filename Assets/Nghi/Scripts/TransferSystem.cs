@@ -83,20 +83,27 @@ public class TransferSystem : MonoBehaviour
     //    }
     //}
 
-    public bool TransferRoundRobin(List<TakeLane> lanes, IItemReceiver receiver, IActor actor)
+    public bool TransferRoundRobin(List<TakeLane> lanes, IItemReceiver receiver, IActor actor, 
+        Dictionary<ItemData, int> remainingDemand = null, Action OnCompleted = null)
     {
-        if (lanes == null || lanes.Count == 0 || receiver == null) return false;
-        if (receiver.IsFull) return false;
-        if (!receiver.TryRefill(actor, 1)) return false;
+        if (lanes == null || lanes.Count == 0 || receiver == null)
+        {
+            OnCompleted?.Invoke(); return false;
+        }
 
-        StartCoroutine(RoundRobinTakeRoutine(lanes, receiver));
+        if (receiver.IsFull) { OnCompleted?.Invoke(); return false; }
+
+        if (!receiver.TryRefill(actor, 1)) { OnCompleted?.Invoke(); return false;}
+
+        StartCoroutine(RoundRobinTakeRoutine(lanes, receiver, remainingDemand, OnCompleted));
         return true;
     }
 
-    private IEnumerator RoundRobinTakeRoutine(List<TakeLane> lanes, IItemReceiver receiver)
+    private IEnumerator RoundRobinTakeRoutine(List<TakeLane> lanes, IItemReceiver receiver, 
+        Dictionary<ItemData, int> remainingDemand, Action Oncompleted)
     {
         // Hàng đợi xoay vòng: lane đang xử lý luôn ở đầu, lấy xong 1 món thì xếp về cuối
-        // hàng đợi để chờ tới lượt tiếp theo — chính là round-robin.
+        // hàng đợi để chờ tới lượt tiếp theo 
         List<TakeLane> rotation = new List<TakeLane>(lanes);
 
         while (rotation.Count > 0 && !receiver.IsFull)
@@ -104,16 +111,31 @@ public class TransferSystem : MonoBehaviour
             TakeLane currentLane = rotation[0];
             rotation.RemoveAt(0);
 
+            // Kiểm tra xem nhu cầu của loại Item này đã về 0 chưa
+            if (remainingDemand != null &&
+                remainingDemand.TryGetValue(currentLane.ItemData, out int remaining) &&
+                remaining <= 0)
+            {
+                rotation.RemoveAll(lane => lane.ItemData == currentLane.ItemData);
+                continue;
+            }
+
             bool sentOne = TryFlyOneItem(currentLane.Provider, receiver, currentLane.ItemData);
 
             if (sentOne)
             {
+                if (remainingDemand != null && remainingDemand.ContainsKey(currentLane.ItemData))
+                {
+                    remainingDemand[currentLane.ItemData]--; // Trừ đi nhu cầu sau khi lấy thành công
+                }
+
                 rotation.Add(currentLane); // Xếp lane này về cuối hàng đợi, chờ đủ 1 vòng
                 yield return waitDelay;    // Giữ hiệu ứng bay tuần tự từng món, không rối mắt
             }
             // Lane hết hàng / không còn được nhận nữa → loại hẳn khỏi vòng xoay,
             // KHÔNG add lại — capacity dư tự động dồn cho các lane còn lại ở vòng sau.
         }
+        Oncompleted?.Invoke();
     }
 
     // Lấy VÀ bắt đầu bay đúng 1 item loại "itemData" từ "provider" tới "receiver".

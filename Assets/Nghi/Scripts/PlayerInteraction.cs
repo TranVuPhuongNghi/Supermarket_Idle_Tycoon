@@ -18,6 +18,8 @@ public class PlayerInteraction : MonoBehaviour
     private PlayerItemHolder itemHolder;
 
     private Collider[] hitCollider = new Collider[20];
+
+    private bool isTakingInProgress;
     private void Awake()
     {
         itemHolder = GetComponent<PlayerItemHolder>() ?? GetComponentInChildren<PlayerItemHolder>();
@@ -95,6 +97,8 @@ public class PlayerInteraction : MonoBehaviour
 
     public bool TryTakeItemFromNearbyShelf()
     {
+        if(isTakingInProgress) return false;
+
         if (itemHolder.IsFull) return false;
 
         int hitCount = Physics.OverlapSphereNonAlloc
@@ -117,13 +121,46 @@ public class PlayerInteraction : MonoBehaviour
 
         if (validShelves.Count == 0) return false;
 
-        List<TakeLane> lanes = ShopShelfRegistry.HasRegistedShelves ?
-            MultilayerInteractionHelper.BuildLanes
-            (validShelves, ShopShelfRegistry.GetNeededItemDataTypes()) 
-            : MultilayerInteractionHelper.BuildLanes(validShelves);
+        Dictionary<ItemData, int> shopNeededAmounts = ShopShelfRegistry.HasRegisteredShelves
+            ? ShopShelfRegistry.GetNeededAmountOfEachItemDataTypes()
+            : null;
+
+        if (shopNeededAmounts == null || shopNeededAmounts.Count == 0) return false;
+
+        Dictionary<ItemData, int> netDemand = new Dictionary<ItemData, int>();
+
+        foreach (var kvp in shopNeededAmounts)
+        {
+            ItemData type = kvp.Key;
+            int totalShopNeeds = kvp.Value;
+
+            // Player đang cầm bao nhiêu (cộng cả hàng đang bay tới Player)?
+            int playerAlreadyHas = itemHolder.GetTotalItemCountOf(type);
+
+            // Nhu cầu thực sự = Quầy cần - Player đã cầm sẵn
+            int actualNeed = totalShopNeeds - playerAlreadyHas;
+
+            if (actualNeed > 0)
+            {
+                netDemand[type] = actualNeed;
+            }
+        }
+
+        // Đã đủ hàng trên tay rồi thì ko lấy thêm!
+        if (netDemand.Count == 0) return false;
+
+        // Xây lane và bắt đầu lấy hàng với Net Demand chuẩn xác
+        List<TakeLane> lanes = MultilayerInteractionHelper.BuildLanes(validShelves, netDemand);
         if (lanes.Count == 0) return false;
 
-        return transferSystem.TransferRoundRobin(lanes, itemHolder, playerActor);
+        isTakingInProgress = true;
+        bool started = transferSystem.TransferRoundRobin(
+            lanes, itemHolder, playerActor, netDemand,
+            () => isTakingInProgress = false // Khóa này chỉ mở khi toàn bộ Coroutine đã Done!
+        );
+
+        if (!started) isTakingInProgress = false;
+        return started;
     }
 
     public bool TryRefillItemFromNearbyShelf()

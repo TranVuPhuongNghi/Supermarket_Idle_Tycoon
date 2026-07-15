@@ -168,5 +168,10 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHo
         targetPosition.y = slotReservationSystem.CalculateDynamicHeightOffset(slotIndex, MaxItemsPerLayer);
         return targetPosition;
     }
+
+    public int GetTotalItemCountOf(ItemData itemData)
+    {
+        return slotReservationSystem.GetTotalItemCountOf(itemData); 
+    }
 }
 

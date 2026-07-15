@@ -96,6 +96,19 @@ public class SlotReservationSystem
         }return false;
     }
 
+    public int CountAvailableSlotInRange(int startIndex, int endIndex)
+    {
+        int count = 0;
+        for(int i=startIndex;i<endIndex && i < maxSlots; i++)
+        {
+            if (slots[i].State == SlotState.Empty)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
     public void CommitOfSystem(int index, ItemStack item)
     {
         if (index < 0 || index >= maxSlots)
@@ -238,6 +251,14 @@ public class SlotReservationSystem
         new HashSet<ItemData>(slots
             .Where(s => s.ItemStack != null && s.State == SlotState.Occupied)
             .Select(s => s.ItemStack.ItemData));
+
+    public int GetTotalItemCountOf(ItemData itemData)
+    {
+        return slots.Count(s =>
+            (s.State == SlotState.Occupied && s.ItemStack != null && s.ItemStack.ItemData == itemData) ||
+            (s.State == SlotState.Reserved && s.ReservedItemData == itemData)
+        );
+    }
 
 }
 

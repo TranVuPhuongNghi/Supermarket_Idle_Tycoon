@@ -287,6 +287,22 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
             );
     }
 
+    public int GetAvailableSlotCountForEachType(ItemData itemData)
+    {
+        if(itemData == null || layerSlotRangeArray == null) return 0;
+
+        int total = 0;
+        foreach(var range in layerSlotRangeArray)
+        {
+            if(range.ItemData == itemData)
+            {
+                total += slotReservationSystem.
+                    CountAvailableSlotInRange(range.StartIndex, range.EndIndex);
+            }
+        }
+        return total;
+    }
+
     // Tính và cache [startIndex, endIndex) cho từng layer.
     // Gọi lại mỗi khi ShelfInfoData thay đổi.
     private void BuildLayerRangeCache()

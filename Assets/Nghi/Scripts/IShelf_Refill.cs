@@ -14,6 +14,10 @@ public interface IShelf_Refill : IItemProvider, IItemReceiver, IShelfSetUp
 
     bool CanActorTake(IActor actor);
     bool CanActorRefill(IActor actor);
+    // Trả về số slot còn TRỐNG dành riêng cho loại itemData cụ thể (0 nếu kệ không có
+    // layer nào chứa loại này, hoặc layer đó đã đầy). ShopShelfRegistry dùng hàm này để
+    // biết CHÍNH XÁC mỗi ShopShelf còn thiếu bao nhiêu của từng loại.
+    int GetAvailableSlotCountForEachType(ItemData itemData);
 }
 
 public interface IShelfSetUp
