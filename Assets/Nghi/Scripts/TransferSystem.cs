@@ -5,267 +5,260 @@ using UnityEngine;
 
 public class TransferSystem : MonoBehaviour
 {
-    [SerializeField] private float delayPerInteraction = 0.2f;
-    [SerializeField] private int itemPerInteraction = 1;
+    [SerializeField] private float staggerDelay = 0.2f;
 
-    private WaitForSeconds waitDelay;
+    private WaitForSeconds staggerWaitCached;
 
     private void Awake()
     {
-        waitDelay = new WaitForSeconds(delayPerInteraction);
+        staggerWaitCached = new WaitForSeconds(staggerDelay);
     }
 
-    // Tự động tìm loại item phù hợp và chuyển, MỘT amount áp dụng cho MỌI loại tìm thấy.
-    // Dùng cho Refill (Holder -> Shelf).
-    public bool TransferItems(IItemProvider provider, IItemReceiver receiver, IActor actor, int amount)
+    private readonly struct FlightTask
     {
-        if(provider == null || receiver == null) return false;  
+        public readonly IItemProvider Provider;
+        public readonly IItemReceiver Receiver;
+        public readonly ItemData ItemType;
+        public readonly int SlotIndex;
 
-        if (receiver.IsFull)
+        public FlightTask(IItemProvider provider, IItemReceiver receiver, ItemData itemType, int slotIndex)
         {
-            Debug.Log("Quầy/Tay đã đầy, không thể nhận thêm hàng!");
+            Provider = provider;
+            Receiver = receiver;
+            ItemType = itemType;
+            SlotIndex = slotIndex;
+        }
+    }
+ 
+
+    public bool TransferMultipleTypes(IItemProvider provider, IItemReceiver receiver, IActor actor,
+        Dictionary<ItemData, int> amountsPerType, Action onCompleted = null)
+    {
+        return StartRefillInStackOrder(provider, receiver, actor, amountsPerType, onCompleted);
+    }
+
+    private bool StartRefillInStackOrder(IItemProvider provider, IItemReceiver receiver, IActor actor,
+        Dictionary<ItemData, int> amountsPerType, Action onCompleted)
+    {
+        if (provider == null || receiver == null || amountsPerType == null || amountsPerType.Count == 0)
+        {
+            onCompleted?.Invoke();
             return false;
         }
 
-        // Kiểm tra xem phía Receiver có đồng ý cho nạp hàng không
-        if (!receiver.TryRefill(actor, amount)) return false;
-        // Tìm danh sách loại item provider có mà receiver chịu nhận
-        List<ItemData> transferableTypes = HandleAcceptableItemData(provider, receiver);
+        if (receiver.IsFull) { onCompleted?.Invoke(); return false; }
+        if (!receiver.TryRefill(actor, 1)) { onCompleted?.Invoke(); return false; }
 
-        if(transferableTypes == null || transferableTypes.Count == 0)
+        List<ItemData> departureOrder = BuildDepartureOrder(provider, amountsPerType);
+        if (departureOrder.Count == 0) { onCompleted?.Invoke(); return false; }
+
+        Dictionary<ItemData, Queue<int>> reservedSlotsPerType = new Dictionary<ItemData, Queue<int>>();
+        foreach (var kvp in amountsPerType)
         {
-            Debug.Log("[TransferSystem] Không có loại item nào khớp giữa Provider và Receiver!");
-            return false;
-        }
-
-        StartCoroutine(TransferRoutine(provider, receiver, transferableTypes, amount));
-        return true;
-    }
-
-    public IEnumerator TransferRoutine
-        (IItemProvider provider, IItemReceiver receiver, List<ItemData> transferableTypes, int amount)
-    {
-        foreach(ItemData itemType in transferableTypes)
-        {
-            // Chờ đợt hàng này bay xong (nếu có nhiều loại) rồi mới qua loại tiếp theo
-            yield return StartCoroutine(TransferSpecificType(provider, receiver, itemType, amount));
-        }
-    }
-
-    //public bool TransferMultipleItemTypes(IItemProvider provider, IItemReceiver receiver, IActor actor, 
-    //    Dictionary<ItemData, int> perTypeAmount)
-    //{
-    //    if (provider == null || receiver == null || perTypeAmount.Count == 0) return false;
-
-    //    if (receiver.IsFull)
-    //    {
-    //        Debug.Log("Quầy/Tay đã đầy, không thể nhận thêm hàng!");
-    //        return false;
-    //    }
-    //    // Check xem actor có quyền refill không (để tạm số lượng là 1 để check quyền chung).
-    //    if (!receiver.TryRefill(actor, 1)) return false;
-
-    //    StartCoroutine(TransferMultipleItemTypesRoutine(provider, receiver, perTypeAmount));
-    //    return true;
-    //}
-
-    //private IEnumerator TransferMultipleItemTypesRoutine(IItemProvider provider, IItemReceiver receiver, 
-    //    Dictionary<ItemData, int> perTypeAmount)
-    //{
-    //    // Duyệt qua từng dòng của đơn hàng ([Key] - Value, ví dụ: [Apple] - 5)
-    //    foreach (KeyValuePair<ItemData, int> entry in perTypeAmount)
-    //    {
-    //        if (entry.Key == null || entry.Value <= 0) continue;
-
-    //        if(!receiver.AcceptItemTypeOrNot(entry.Key)) continue;
-
-    //        yield return StartCoroutine(TransferSpecificType(provider, receiver, entry.Key, entry.Value));
-    //    }
-    //}
-
-    public bool TransferRoundRobin(List<TakeLane> lanes, IItemReceiver receiver, IActor actor, 
-        Dictionary<ItemData, int> remainingDemand = null, Action OnCompleted = null)
-    {
-        if (lanes == null || lanes.Count == 0 || receiver == null)
-        {
-            OnCompleted?.Invoke(); return false;
-        }
-
-        if (receiver.IsFull) { OnCompleted?.Invoke(); return false; }
-
-        if (!receiver.TryRefill(actor, 1)) { OnCompleted?.Invoke(); return false;}
-
-        StartCoroutine(RoundRobinTakeRoutine(lanes, receiver, remainingDemand, OnCompleted));
-        return true;
-    }
-
-    private IEnumerator RoundRobinTakeRoutine(List<TakeLane> lanes, IItemReceiver receiver, 
-        Dictionary<ItemData, int> remainingDemand, Action Oncompleted)
-    {
-        // Hàng đợi xoay vòng: lane đang xử lý luôn ở đầu, lấy xong 1 món thì xếp về cuối
-        // hàng đợi để chờ tới lượt tiếp theo 
-        List<TakeLane> rotation = new List<TakeLane>(lanes);
-
-        while (rotation.Count > 0 && !receiver.IsFull)
-        {
-            TakeLane currentLane = rotation[0];
-            rotation.RemoveAt(0);
-
-            // Kiểm tra xem nhu cầu của loại Item này đã về 0 chưa
-            if (remainingDemand != null &&
-                remainingDemand.TryGetValue(currentLane.ItemData, out int remaining) &&
-                remaining <= 0)
+            if (kvp.Value <= 0) continue;
+            if (receiver.TryReserveSlot(kvp.Key, kvp.Value, out List<int> indices) && indices.Count > 0)
             {
-                rotation.RemoveAll(lane => lane.ItemData == currentLane.ItemData);
+                reservedSlotsPerType[kvp.Key] = new Queue<int>(indices);
+            }
+        }
+
+        if (reservedSlotsPerType.Count == 0) { onCompleted?.Invoke(); return false; }
+
+        List<FlightTask> plan = new List<FlightTask>(); 
+
+        foreach (ItemData itemType in departureOrder)
+        {
+            if (!reservedSlotsPerType.TryGetValue(itemType, out Queue<int> slotQueue) || slotQueue.Count == 0)
                 continue;
-            }
 
-            bool sentOne = TryFlyOneItem(currentLane.Provider, receiver, currentLane.ItemData);
-
-            if (sentOne)
-            {
-                if (remainingDemand != null && remainingDemand.ContainsKey(currentLane.ItemData))
-                {
-                    remainingDemand[currentLane.ItemData]--; // Trừ đi nhu cầu sau khi lấy thành công
-                }
-
-                rotation.Add(currentLane); // Xếp lane này về cuối hàng đợi, chờ đủ 1 vòng
-                yield return waitDelay;    // Giữ hiệu ứng bay tuần tự từng món, không rối mắt
-            }
-            // Lane hết hàng / không còn được nhận nữa → loại hẳn khỏi vòng xoay,
-            // KHÔNG add lại — capacity dư tự động dồn cho các lane còn lại ở vòng sau.
+            plan.Add(new FlightTask(provider, receiver, itemType, slotQueue.Dequeue()));
         }
-        Oncompleted?.Invoke();
+
+        if (plan.Count == 0) { onCompleted?.Invoke(); return false; }
+
+        StartCoroutine(StaggeredFlightRoutine(plan, onCompleted));
+        return true;
     }
 
-    // Lấy VÀ bắt đầu bay đúng 1 item loại "itemData" từ "provider" tới "receiver".
-    // Trả về false nếu không thể (hết hàng, receiver không nhận, hết slot) — đây là hoạt
-    // động bình thường khi 1 lane tự nhiên cạn hàng, không cần log ồn ào.
-    private bool TryFlyOneItem(IItemProvider provider, IItemReceiver receiver, ItemData itemData)
+    private List<ItemData> BuildDepartureOrder(IItemProvider provider, Dictionary<ItemData, int> amountsPerType)
     {
-        if (receiver.IsFull) return false;
-        if (!receiver.AcceptItemTypeOrNot(itemData)) return false;
-        if (!receiver.TryReserveSlot(itemData, 1, out List<int> reservedSlotIndices)) return false;
+        List<ItemData> order = new List<ItemData>();
 
-        List<ItemStack> itemToFly = provider.DetachSpecificItem(itemData, 1);
-        if (itemToFly == null || itemToFly.Count == 0)
+        if (provider is CharacterItemHolder holder)
         {
-            receiver.CancelReservation(reservedSlotIndices);
+            Dictionary<ItemData, int> remaining = new Dictionary<ItemData, int>(amountsPerType);
+
+            foreach (ItemData itemData in holder.GetItemDataTopToBottom())
+            {
+                if (remaining.TryGetValue(itemData, out int left) && left > 0)
+                {
+                    order.Add(itemData);
+                    remaining[itemData] = left - 1;
+                }
+            }
+        }
+        else
+        {
+            foreach (var kvp in amountsPerType)
+                for (int i = 0; i < kvp.Value; i++) order.Add(kvp.Key);
+        }
+
+        return order;
+    }
+
+    public bool TransferRoundRobin(List<TakeLane> lanes, IItemReceiver receiver, IActor actor,
+        Dictionary<ItemData, int> demand, List<ItemData> reservationOrder, Action onCompleted = null)
+    {
+        if (lanes == null || lanes.Count == 0 || receiver == null || demand == null || demand.Count == 0)
+        {
+            onCompleted?.Invoke();
             return false;
         }
 
-        int slotIndex = reservedSlotIndices[0];
-        ItemStack itemStack = itemToFly[0];
+        if (receiver.IsFull) { onCompleted?.Invoke(); return false; }
+        if (!receiver.TryRefill(actor, 1)) { onCompleted?.Invoke(); return false; }
 
+        Dictionary<ItemData, List<IItemProvider>> providersPerType = new Dictionary<ItemData, List<IItemProvider>>();
+        foreach (var lane in lanes)
+        {
+            if (lane == null || lane.ItemData == null || lane.Provider == null) continue;
+
+            if (!providersPerType.TryGetValue(lane.ItemData, out List<IItemProvider> providerList))
+            {
+                providerList = new List<IItemProvider>();
+                providersPerType[lane.ItemData] = providerList;
+            }
+
+            if (!providerList.Contains(lane.Provider)) providerList.Add(lane.Provider);
+        }
+
+        List<ItemData> orderToProcess = (reservationOrder != null && reservationOrder.Count > 0)
+            ? new List<ItemData>(reservationOrder)
+            : new List<ItemData>(demand.Keys);
+
+        orderToProcess.Reverse();
+
+        List<FlightTask> plan = new List<FlightTask>();
+
+        foreach (ItemData itemType in orderToProcess)
+        {
+            if (!demand.TryGetValue(itemType, out int amountToReserve) || amountToReserve <= 0) continue;
+            if (!providersPerType.TryGetValue(itemType, out List<IItemProvider> providersForType)
+                || providersForType.Count == 0) continue;
+
+            if (!receiver.TryReserveSlot(itemType, amountToReserve, out List<int> reservedIndices)
+                || reservedIndices.Count == 0) continue;
+
+            for (int i = 0; i < reservedIndices.Count; i++)
+            {
+                IItemProvider assignedProvider = providersForType[i % providersForType.Count];
+                plan.Add(new FlightTask(assignedProvider, receiver, itemType, reservedIndices[i]));
+            }
+        }
+
+        if (plan.Count == 0)
+        {
+            onCompleted?.Invoke();
+            return false;
+        }
+
+        plan.Sort((a, b) => a.SlotIndex.CompareTo(b.SlotIndex));
+
+        StartCoroutine(StaggeredFlightRoutine(plan, onCompleted));
+        return true;
+    }
+
+    private IEnumerator StaggeredFlightRoutine(List<FlightTask> plan, Action onAllLanded)
+    {
+        int remainingToLand = plan.Count;
+
+        void HandleOneLanded()
+        {
+            remainingToLand--;
+            if (remainingToLand <= 0) onAllLanded?.Invoke();
+        }
+
+        foreach (var task in plan)
+        {
+            LaunchOneFlight(task.Provider, task.Receiver, task.ItemType, task.SlotIndex, HandleOneLanded);
+            yield return staggerWaitCached;
+        }
+    }
+
+    private void LaunchOneFlight(IItemProvider provider, IItemReceiver receiver, ItemData itemData,
+        int slotIndex, Action onLandedOrFailed)
+    {
+        List<ItemStack> detached = provider.DetachSpecificItem(itemData, 1);
+
+        if (detached == null || detached.Count == 0)
+        {
+            receiver.CancelReservation(new List<int> { slotIndex });
+            onLandedOrFailed?.Invoke();
+            return;
+        }
+
+        ItemStack itemStack = detached[0];
         BaseFlyDestination destination = receiver.GetFlyDestination(slotIndex, itemStack.ItemData);
+
         if (destination == null)
         {
-            Debug.LogError($"[TransferSystem] Không lấy được destination cho slot {slotIndex}!");
             receiver.CancelReservation(new List<int> { slotIndex });
-            return false;
+            onLandedOrFailed?.Invoke();
+            return;
         }
 
         Action<FlyingObject> onArrived = arrivedObj =>
         {
             if (arrivedObj is ItemStack arrivedItemStack)
                 receiver.CommitItem(slotIndex, arrivedItemStack);
+
+            onLandedOrFailed?.Invoke();
         };
 
         IFlyArrivalHandler handler = new ItemArrivalHandler<ItemStack>(destination, onArrived);
         itemStack.FlyTo(destination, handler);
-
-        return true;
     }
 
-    private IEnumerator TransferSpecificType
-        (IItemProvider provider, IItemReceiver receiver, ItemData itemData, int amount)
-    {
-        // Đặt chỗ ở Receiver 
-        if (!receiver.TryReserveSlot(itemData, amount, out List<int> reservedSlotIndices))
-            yield break;
-
-        // Tách hàng thật từ kho của Provider 
-        List<ItemStack> itemToFly = provider.DetachSpecificItem(itemData, amount);
-        // Nếu take hàng ra thấy trống rỗng (provider báo có hàng nhưng thực chất lúc Take không có)
-        if (itemToFly == null || itemToFly.Count <= 0)
-        {
-            receiver.CancelReservation(reservedSlotIndices);
-
-            Debug.LogWarning("[TransferSystem] Provider không có hàng để giao!");
-            yield break;
-        }
-        // Tính toán số lượng thực tế. Lấy giá trị nhỏ nhất giữa số hàng take được và số slot đặt được.
-        int actualCount = Mathf.Min(itemToFly.Count, reservedSlotIndices.Count);
-
-        // Nếu số item lấy được ít hơn số slot đã reserve, hủy phần thừa để tránh kẹt reservation.
-        if(itemToFly.Count < reservedSlotIndices.Count)
-        {
-            // Lọc ra những slot dư thừa không có hàng bay tới,
-            // và hủy đặt chỗ để giải phóng Slot cho các giao dịch khác.
-            List<int> unusedIndices = reservedSlotIndices.GetRange(actualCount, reservedSlotIndices.Count - actualCount);
-            receiver.CancelReservation(unusedIndices);
-        }
-
-        for (int i = 0; i < actualCount; i++)
-        {
-            int capturedSlotIndex = reservedSlotIndices[i];
-
-            ItemStack capturedItemStack = itemToFly[i];
-
-            IItemReceiver capturedReceiver = receiver;
-
-            // Tính trước toàn bộ destination TRƯỚC KHI bất kỳ item nào bắt đầu bay,
-            // để chiều cao (spacing) được tính dựa trên đúng trạng thái reservation ban đầu.
-            BaseFlyDestination destination = 
-                receiver.GetFlyDestination(capturedSlotIndex, capturedItemStack.ItemData);
-
-            if (destination == null)
-            {
-                Debug.LogError($"[TransferSystem] Không lấy được destination cho slot {capturedSlotIndex}!");
-                continue;
-            }
-
-            Action<FlyingObject> onArrived = arrivedObj =>
-            {
-                if (arrivedObj is ItemStack arrivedItemStack)
-                {
-                    capturedReceiver.CommitItem(capturedSlotIndex, arrivedItemStack);
-                }
-            };
-            
-            IFlyArrivalHandler handler = new ItemArrivalHandler<ItemStack>(destination, onArrived);
-
-            capturedItemStack.FlyTo(destination, handler);
-
-            yield return waitDelay;
-        }
-    }
-
-    // Tìm danh sách loại itemData provider đang có và trả về những ItemData mà receiver chịu nhận.
-    // HandleAcceptableItemData() KHÔNG BAO GIỜ trả về null, kể cả khi rỗng, chỉ có thể trả về
-    // list RỖNG khi không có loại nào khớp/còn chỗ. Bên gọi phải check Count == 0.
     private List<ItemData> HandleAcceptableItemData(IItemProvider provider, IItemReceiver receiver)
     {
         List<ItemData> result = new List<ItemData>();
-        // Danh sách các ItemData không trùng lặp mà provider cung cấp 
-        HashSet<ItemData> providerItemDataTypes = provider is PlayerItemHolder holder ? 
+        HashSet<ItemData> providerItemDataTypes = provider is CharacterItemHolder holder ?
             holder.GetCurrentItemDataTypes() : provider.GetAcceptedItemTypes();
 
         if (providerItemDataTypes == null || providerItemDataTypes.Count == 0) return result;
-        // Lọc qua receiver, lấy ra những ItemData mà Receiver chấp nhận 
+
         HashSet<ItemData> receiverAcceptedItemDataTypes = receiver.GetAcceptedItemTypes();
-        // Duyệt qua mảng của Provider để lọc ra những ItemData hợp lệ với yêu cầu của Receiver 
-        foreach(ItemData itemType in providerItemDataTypes)
+
+        foreach (ItemData itemType in providerItemDataTypes)
         {
             if (itemType == null) continue;
-            // Kiểm tra xem bên nhận hàng có chịu nhận loại ItemData này không 
-            // Truyền từng ItemData của Provider đang có vào để check 
-            bool receiverAcceptType = receiverAcceptedItemDataTypes == null || 
+            bool receiverAcceptType = receiverAcceptedItemDataTypes == null ||
                 receiver.AcceptItemTypeOrNot(itemType);
 
             if (receiverAcceptType) result.Add(itemType);
         }
         return result;
+    }
+
+    public bool TransferSpecificItem(IItemProvider provider, IItemReceiver receiver, IActor actor, ItemData targetItem, int amount)
+    {
+        if (provider == null || receiver == null || targetItem == null) return false;
+        if (receiver.IsFull) return false;
+        if (!receiver.TryRefill(actor, amount)) return false;
+
+        // Kiểm tra receiver có chấp nhận loại này không
+        HashSet<ItemData> accepted = receiver.GetAcceptedItemTypes();
+        if (accepted != null && !accepted.Contains(targetItem) && !receiver.AcceptItemTypeOrNot(targetItem))
+        {
+            return false;
+        }
+
+        Dictionary<ItemData, int> amountsPerType = new Dictionary<ItemData, int>
+    {
+        { targetItem, amount }
+    };
+
+        return StartRefillInStackOrder(provider, receiver, actor, amountsPerType, null);
     }
 }
 

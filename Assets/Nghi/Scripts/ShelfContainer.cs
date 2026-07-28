@@ -18,6 +18,9 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
     [SerializeField] protected ShelfInfoData info;
     protected ItemData itemData;
 
+    [SerializeField] private ShelfRole role;
+    public ShelfRole Role => role;
+
     protected IShelfRule rule;
     protected SlotReservationSystem slotReservationSystem; // Chi tiết từng loại track = SlotReservationSystem
 
@@ -57,7 +60,6 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
     {
         return GetTotalCapacityFromInfoConfig();
     }
-
     public int GetTotalCapacityFromInfoConfig()
     {
         if (info == null) return 0;
@@ -114,11 +116,15 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
 
         itemStorage.OnStorageItemAmountChanged += HandleAmountBelowHalf;
         Debug.Log($"Shelf {name}'s capacity: {totalCapacity} - item storage: {itemStorage.MaxItems}");
+
+        ShelfRegistry.Register(this);
     }
 
     protected void OnDisable()
     {
         itemStorage.OnStorageItemAmountChanged -= HandleAmountBelowHalf;
+
+        ShelfRegistry.Unregister(this);
     }
 
     private void HandleAmountBelowHalf(int current, int max)
@@ -294,7 +300,7 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
         int total = 0;
         foreach(var range in layerSlotRangeArray)
         {
-            if(range.ItemData == itemData)
+            if(range.ItemData == itemData) // Nếu như ItemData thuộc Range của từng layer khớp 
             {
                 total += slotReservationSystem.
                     CountAvailableSlotInRange(range.StartIndex, range.EndIndex);
@@ -345,5 +351,41 @@ public abstract class ShelfContainer : MonoBehaviour, IShelfSetUp, IShelf_Refill
                 return range;
             }
         }return null;
+    }
+
+    public bool HasItem(ItemData targetItemData)
+    {
+        // Check rỗng để khỏi dính NullReferenceException ngu người
+        if (targetItemData == null || layerSlotRangeArray == null) return false;
+
+        // Bới móc xem cái món hàng này nó nằm ở cái tầng (layer) nào của kệ
+        LayerSlotRange? matchedRange = FindRangeForItem(targetItemData);
+
+        // Nếu nó trả về null, tức là kệ này còn chả thiết kế để bán món này. Lấy đâu ra mà có?
+        if (matchedRange == null)
+        {
+            return false;
+        }
+
+        var range = matchedRange.Value;
+
+        // Tổng số vị trí slot quy định cho riêng cái layer này (Ví dụ: Từ slot 0 đến 4 -> 5 slots)
+        // Chú ý: Ở vòng lặp của cưng, EndIndex là exclusive (cộng dồn capacity) 
+        // Nên tổng slot = EndIndex - StartIndex.
+        int totalSlotsInLayer = range.EndIndex - range.StartIndex;
+
+        // Lấy số vị trí còn trống (đang gọi cái hàm cưng viết sẵn đó)
+        int availableSlots = slotReservationSystem.CountAvailableSlotInRange(range.StartIndex, range.EndIndex);
+
+        // Lấy tổng trừ trống ra cái đang chứa. 
+        // Nếu lớn hơn 0 tức là ít nhất đang có 1 món hàng nằm trên layer đó!
+        int currentlyOccupied = totalSlotsInLayer - availableSlots;
+
+        return currentlyOccupied > 0;
+    }
+
+    public int GetTotalItemCountOf(ItemData itemData)
+    {
+        return slotReservationSystem.GetTotalItemCountOf(itemData);
     }
 }

@@ -84,7 +84,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 209b7d0ef8fbe27428fad2e23186927e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 423.86
+      value: 420.2
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 209b7d0ef8fbe27428fad2e23186927e, type: 3}
       propertyPath: m_LocalPosition.y
@@ -92,7 +92,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 209b7d0ef8fbe27428fad2e23186927e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 283.99
+      value: 286.1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 209b7d0ef8fbe27428fad2e23186927e, type: 3}
       propertyPath: m_LocalRotation.w
@@ -213,10 +213,13 @@ PrefabInstance:
       addedObject: {fileID: 7710018738535893188}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 209b7d0ef8fbe27428fad2e23186927e, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 1828401736436188943}
+      addedObject: {fileID: -8976216654266909050}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 209b7d0ef8fbe27428fad2e23186927e, type: 3}
       insertIndex: -1
-      addedObject: {fileID: -8976216654266909050}
+      addedObject: {fileID: 201115319964067210}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 209b7d0ef8fbe27428fad2e23186927e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4147920489828946504}
   m_SourcePrefab: {fileID: 100100000, guid: 209b7d0ef8fbe27428fad2e23186927e, type: 3}
 --- !u!1 &5986668211729758336 stripped
 GameObject:
@@ -269,7 +272,7 @@ CharacterController:
   m_StepOffset: 0.3
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0.5, z: 0}
+  m_Center: {x: 0, y: 0.45, z: 0}
 --- !u!65 &8250574401899178481
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -348,7 +351,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 556e8ee436fd5de4784c40e2b3a8e919, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  headOffset: 0.5
+  headOffset: 0.8
   customScale: 20
 --- !u!54 &4587905571160777172
 Rigidbody:
@@ -389,32 +392,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7935e65060d74c40b4ae6fc501e3b65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  interactionRadius: 2
+  interactionRadius: 5
   amountItemsToTransferEachTime: 1
-  takeCooldown: 0.5
+  cooldown: 0.2
   playerActor: {fileID: -8976216654266909050}
-  flyDuration: 0
   transferSystem: {fileID: 0}
---- !u!114 &1828401736436188943
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5986668211729758336}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 26aedb03f20a7834d9eeba551f737e76, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  holdPoint: {fileID: 4903188936787945994}
-  maxPerHold: 10
-  customScaleForTheItemInHolder: 20
-  rows: 1
-  cols: 1
-  spacingX: 0.5
-  spacingY: 0.2
-  spacingZ: 0.8
 --- !u!114 &-8976216654266909050
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -427,6 +409,43 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe9e506b738cfba4fbae0f1b65d4c6e3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &201115319964067210
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5986668211729758336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb02c45e3e4cac94ca176f8c64ec72b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  holdPoint: {fileID: 0}
+  maxPerHold: 10
+  customScaleForTheItemInHolder: 20
+  rows: 1
+  cols: 1
+  spacingX: 0.2
+  spacingY: 0.2
+  spacingZ: 0.2
+  dropDownDuration: 0.2
+--- !u!208 &4147920489828946504
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5986668211729758336}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 0.1649984, y: 0.3249741, z: 0.1643626}
+  m_MoveThreshold: 0.1
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0.003000895, y: 0.3250261, z: -0.006485002}
+  m_TimeToStationary: 0.5
 --- !u!4 &6367873997559177786 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 209b7d0ef8fbe27428fad2e23186927e, type: 3}

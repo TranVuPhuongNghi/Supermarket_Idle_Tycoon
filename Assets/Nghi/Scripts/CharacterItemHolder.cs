@@ -6,7 +6,7 @@ using System.Linq;
 using UnityEngine;
 // Tay của Player — vừa là Provider (cho đi), vừa là Receiver (nhận vào).
 // Không có loại hàng cố định, nhận được mọi thứ.
-public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHolderAnimatable
+public class CharacterItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHolderAnimatable
 {
     [Header("Hold Settings")]
     [SerializeField] private Transform holdPoint; // Điểm giữ item
@@ -24,6 +24,8 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHo
 
     private ItemStack[] holdingItemSlot;
     private SlotReservationSystem slotReservationSystem;
+    private bool isInitialized = false;
+
     public ItemData ItemData => null;   // Set PlayerHolder = null = nhận tất cả mọi loại hàng 
 
     public int MaxPerHold => maxPerHold;
@@ -32,23 +34,60 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHo
 
     public event Action<bool> OnHoldingStateChanged;
 
-    public bool IsEmpty => slotReservationSystem.IsEmpty;
-    public bool IsFull => slotReservationSystem.IsFull;
+    public bool IsEmpty
+    {
+        get
+        {
+            InitializeIfNeeded();
+            return slotReservationSystem.IsEmpty;
+        }
+    }
+
+    public bool IsFull
+    {
+        get
+        {
+            InitializeIfNeeded(); 
+            return slotReservationSystem.IsFull;
+        }
+    }
 
     public bool IsHoldingItems => !IsEmpty;
+
     // Tay nhận tất cả mọi loại, chỉ fail khi đã đầy.
     private int MaxItemsPerLayer => rows * cols;
-
-    public int AvailableSlots => slotReservationSystem.AvailableSlots; // Công khai số Slot trống 
 
     public bool AcceptItemTypeOrNot(ItemData itemData) => !IsFull;
     public HashSet<ItemData> GetAcceptedItemTypes() => null; // null = không giới hạn loại
 
     public HashSet<ItemData> GetCurrentItemDataTypes() => slotReservationSystem.GetTypeOfItemData();
+
+    private int visualHoldCount = 0;
+    private bool lastNotifiedVisualHolding = false;
+
+    private void InitializeIfNeeded()
+    {
+        if (isInitialized) return;
+
+        slotReservationSystem = new SlotReservationSystem(maxPerHold);
+        holdingItemSlot = new ItemStack[maxPerHold];
+        isInitialized = true;
+    }
+
     private void Awake()
     {
-        slotReservationSystem = new SlotReservationSystem(maxPerHold);
-        holdingItemSlot = new ItemStack[maxPerHold]; // Khởi tạo mảng ô chứa của Player
+        // Khởi tạo 1 lần duy nhất, cấm new lại lung tung gây rác memory
+        InitializeIfNeeded();
+    }
+
+    private void OnEnable()
+    {
+        HolderRegistry.Register(this);
+    }
+
+    private void OnDisable()
+    {
+        HolderRegistry.Unregister(this);
     }
 
     public bool TryRefill(IActor actor, int amount) => !IsFull;
@@ -59,6 +98,7 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHo
     {
         if (index < 0 || index >= holdingItemSlot.Length) return;
 
+        // Vị trí tạm thời khi vừa đáp xuống
         itemStack.transform.localPosition = GetTargetLocalPositionFromSystem(index);
 
         itemStack.transform.localRotation = itemStack.ItemData != null ?
@@ -89,17 +129,21 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHo
     {
         slotReservationSystem.CommitOfSystem(index, itemStack); // Biến null thành item thật
         OnItemArrived(itemStack, index); // Gọi cập nhật visual
-        // KHI HÀNG ĐÃ ĐÁP XUỐNG TAY: Kiểm tra để kích hoạt animation bưng đồ
-        NotifyHoldingStateChanged();
+
+        // Item vừa THỰC SỰ đáp xuống tay -> visual hold tăng đúng 1.
+        visualHoldCount++;
+        NotifyHoldingStateChangedIfNeeded();
+
+        RefreshVisualFromLogic();
     }
-     
+
     public List<ItemStack> DetachSpecificItem(ItemData targetItemData, int amount)
     {
         // 1. Tách khỏi Logic
-        List<ItemStack> result = 
-            slotReservationSystem.DetachSpecificType(targetItemData, amount);
+        List<ItemStack> result = slotReservationSystem.DetachSpecificType(targetItemData, amount);
+
         // 2. Tách khỏi Visual
-        for(int i = holdingItemSlot.Length - 1; i >= 0; i--)
+        for (int i = holdingItemSlot.Length - 1; i >= 0; i--)
         {
             if (holdingItemSlot[i] != null && result.Contains(holdingItemSlot[i]))
             {
@@ -108,35 +152,45 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHo
         }
 
         RefreshVisualFromLogic();
-        // KHI ĐÃ BỐC HÀNG RA KHỎI TAY ĐỂ BAY ĐI: Kiểm tra lại xem tay còn món nào không
-        NotifyHoldingStateChanged();
+
+        if (result.Count > 0)
+        {
+            visualHoldCount = Mathf.Max(0, visualHoldCount - result.Count);
+            NotifyHoldingStateChangedIfNeeded();
+        }
+
         return result;
     }
 
-    // Sau khi có item rời đi — đảm bảo không còn slot nào lệch/ chồng chéo,
-    // đồng thời tween mượt các item còn lại "rơi" xuống đúng vị trí mới (DropBack).
+    private void NotifyHoldingStateChangedIfNeeded()
+    {
+        bool currentlyHoldingVisually = visualHoldCount > 0;
+        if (currentlyHoldingVisually == lastNotifiedVisualHolding) return;
+
+        lastNotifiedVisualHolding = currentlyHoldingVisually;
+        OnHoldingStateChanged?.Invoke(currentlyHoldingVisually);
+    }
+
     private void RefreshVisualFromLogic()
     {
-        for(int i = 0; i < holdingItemSlot.Length; i++) // Dọn sạch Visual cũ để nạp lại từ Logic
+        for (int i = 0; i < holdingItemSlot.Length; i++)
         {
-            ItemStack logicItem = slotReservationSystem.GetItemStackAt(i); // Lấy Item Logic ra 
+            ItemStack logicItem = slotReservationSystem.GetItemStackAt(i);
+
+            holdingItemSlot[i] = logicItem;
 
             if (logicItem == null) continue;
-            // Lấy dữ liệu đã dồn chuẩn xác từ SlotReservationSystem ép lên lại Visual
-            holdingItemSlot[i] = logicItem; // Thay ItemStack cũ trong slot bằng ItemStack Logic 
 
+            // Nếu có hàng thật, update lại tween cho mượt mà (dồn đồ xuống hoặc đôn đồ lên)
             logicItem.transform.DOKill();
             Vector3 targetLocalPos = GetTargetLocalPositionFromSystem(i);
             logicItem.transform.DOLocalMoveY(targetLocalPos.y, dropDownDuration).SetEase(Ease.OutQuad);
-
         }
     }
 
-    // HÀM TÍNH ĐÍCH ĐẾN KHI BẮT ĐẦU BAY
     public BaseFlyDestination GetFlyDestination(int slotIndex, ItemData itemData)
     {
-        Vector3 targetLocalPos = GetTargetLocalPositionFromSystem(slotIndex); 
-
+        Vector3 targetLocalPos = GetTargetLocalPositionFromSystem(slotIndex);
         float targetScale = (itemData != null) ? itemData.itemDefaultScale : customScaleForTheItemInHolder;
 
         return new FreeFlyDestination(holdPoint, targetLocalPos, targetScale);
@@ -145,20 +199,8 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHo
     public Vector3 GetStackSlotLocalPosition(int index)
     {
         return MoneyLayoutCalculator.GetPosition(
-            index,
-            MaxItemsPerLayer,
-            rows,
-            cols,
-            spacingX,
-            spacingY,
-            spacingZ
-            );
-    }
-
-    private void NotifyHoldingStateChanged()
-    {
-        // Bắn sự kiện ra ngoài, báo cho ai đang lắng nghe biết
-        OnHoldingStateChanged?.Invoke(IsHoldingItems);
+            index, MaxItemsPerLayer, rows, cols, spacingX, spacingY, spacingZ
+        );
     }
 
     private Vector3 GetTargetLocalPositionFromSystem(int slotIndex)
@@ -171,7 +213,30 @@ public class PlayerItemHolder : MonoBehaviour, IItemReceiver, IItemProvider, IHo
 
     public int GetTotalItemCountOf(ItemData itemData)
     {
-        return slotReservationSystem.GetTotalItemCountOf(itemData); 
+        return slotReservationSystem.GetTotalItemCountOf(itemData);
     }
+
+    public int GetTotalItemsInHands()
+    {
+        int total = 0;
+        HashSet<ItemData> currentTypes = GetCurrentItemDataTypes();
+        if (currentTypes != null)
+        {
+            foreach (var type in currentTypes)
+            {
+                total += GetTotalItemCountOf(type);
+            }
+        }
+        return total;
+    }
+
+    public bool HasItem(ItemData targetItemData)
+    {
+        if (targetItemData == null) return false;
+        return GetTotalItemCountOf(targetItemData) > 0;
+    }
+
+    public IEnumerable<ItemData> GetItemDataTopToBottom() =>
+        slotReservationSystem.GetOccupiedItemDataTopToBottom(0, maxPerHold);
 }
 

@@ -3,8 +3,12 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 // Interface cho tất cả loại kệ (Warehouse + Shop)
+
+public enum ShelfRole { Warehouse, Shop }
+
 public interface IShelf_Refill : IItemProvider, IItemReceiver, IShelfSetUp
 {
+    ShelfRole Role { get; }
     bool NeedRefill { get; }
     int AvailableVisualCount { get; }
     int StorageCount { get; }
@@ -15,7 +19,7 @@ public interface IShelf_Refill : IItemProvider, IItemReceiver, IShelfSetUp
     bool CanActorTake(IActor actor);
     bool CanActorRefill(IActor actor);
     // Trả về số slot còn TRỐNG dành riêng cho loại itemData cụ thể (0 nếu kệ không có
-    // layer nào chứa loại này, hoặc layer đó đã đầy). ShopShelfRegistry dùng hàm này để
+    // layer nào chứa loại này, hoặc layer đó đã đầy). ShelfRegistry dùng hàm này để
     // biết CHÍNH XÁC mỗi ShopShelf còn thiếu bao nhiêu của từng loại.
     int GetAvailableSlotCountForEachType(ItemData itemData);
 }

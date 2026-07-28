@@ -19,5 +19,5 @@ MonoBehaviour:
   shelfRotation: {x: 0, y: 90, z: 0}
   itemRotation: {x: 0, y: 0, z: 0}
   visualParentPosition: {x: 0, y: 0, z: 0}
-  itemDefaultScale: 1
+  itemDefaultScale: 0.8
   manualHeightOverride: 0
